@@ -47,10 +47,12 @@ export function porProceso(evaluados: RiesgoEvaluado[], procesos: string[]) {
   })
 }
 
-// Los más graves primero (en la matriz de riesgos, un valor menor es más grave)
-export function prioritarios(evaluados: RiesgoEvaluado[], cuantos: number) {
+// Los más recurrentes primero: solo riesgos que se han materializado al menos una vez (no se rellena
+// con otros). Empate en recurrencia → el de nivel más grave (en la matriz de riesgos, valor menor = más grave).
+export function masRecurrentes(evaluados: RiesgoEvaluado[], recurrencia: (riesgoId: number) => number, cuantos: number) {
   return evaluados
-    .filter((e): e is RiesgoEvaluado & { nivel: Nivel } => e.nivel !== null)
-    .sort((a, b) => a.nivel.valor - b.nivel.valor || a.riesgo.id - b.riesgo.id)
+    .filter((e): e is RiesgoEvaluado & { nivel: Nivel } => e.nivel !== null && recurrencia(e.riesgo.id) > 0)
+    .map((e) => ({ ...e, recurrencia: recurrencia(e.riesgo.id) }))
+    .sort((a, b) => b.recurrencia - a.recurrencia || a.nivel.valor - b.nivel.valor || a.riesgo.id - b.riesgo.id)
     .slice(0, cuantos)
 }

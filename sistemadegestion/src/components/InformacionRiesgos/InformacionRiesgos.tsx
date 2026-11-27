@@ -10,11 +10,11 @@ import TablaDestacados from '../TablaDestacados/TablaDestacados'
 import TarjetaGrafica from '../TarjetaGrafica/TarjetaGrafica'
 import TarjetaIndicador from '../TarjetaIndicador/TarjetaIndicador'
 import { PROCESOS_RIESGOS } from '../../config/matricesRiesgos'
-import { cargarDatosVisuales, listarTodosRiesgos } from '../../services/riesgos'
+import { cargarDatosVisuales, leerOcurrencias, listarTodosRiesgos } from '../../services/riesgos'
 import { porcentaje, segmentosEfectividad } from '../../utils/graficas'
 import { calcularNivel } from '../../utils/nivel'
-import { NIVELES, contarCeldas, contarPorNivel, evaluar, porProceso, prioritarios } from '../../utils/resumenRiesgos'
-import type { Riesgo } from '../../types/riesgos'
+import { NIVELES, contarCeldas, contarPorNivel, evaluar, masRecurrentes, porProceso } from '../../utils/resumenRiesgos'
+import type { OcurrenciaRiesgo, Riesgo } from '../../types/riesgos'
 
 type Props = {
   onVolver: () => void
@@ -28,16 +28,19 @@ type Datos = Awaited<ReturnType<typeof cargarDatosVisuales>>
 function InformacionRiesgos({ onVolver, publicados }: Props) {
   const [riesgos, setRiesgos] = useState<Riesgo[] | null>(null)
   const [datos, setDatos] = useState<Datos | null>(null)
+  // Ocurrencias por riesgo (recurrencia), para "Riesgos prioritarios"
+  const [ocurrencias, setOcurrencias] = useState<Map<number, OcurrenciaRiesgo[]> | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [proceso, setProceso] = useState('')
 
   useEffect(() => {
     let vigente = true
-    Promise.all([listarTodosRiesgos(publicados), cargarDatosVisuales()])
-      .then(([r, d]) => {
+    Promise.all([listarTodosRiesgos(publicados), cargarDatosVisuales(), leerOcurrencias(publicados)])
+      .then(([r, d, o]) => {
         if (!vigente) return
         setRiesgos(r)
         setDatos(d)
+        setOcurrencias(o)
         setError(null)
       })
       .catch((e: Error) => vigente && setError(e.message))
@@ -49,7 +52,7 @@ function InformacionRiesgos({ onVolver, publicados }: Props) {
   const todos = proceso === ''
 
   const resumen = useMemo(() => {
-    if (!riesgos || !datos) return null
+    if (!riesgos || !datos || !ocurrencias) return null
     const evaluados = evaluar(riesgos, datos.matriz, datos.evaluacion)
     const vistos = todos ? evaluados : evaluados.filter((e) => e.riesgo.proceso === proceso)
     const niveles = contarPorNivel(vistos)
@@ -65,9 +68,9 @@ function InformacionRiesgos({ onVolver, publicados }: Props) {
       celdas: contarCeldas(vistos),
       procesos,
       conRiesgos: procesos.filter((p) => p.total > 0).length,
-      prioritarios: prioritarios(vistos, 8),
+      prioritarios: masRecurrentes(vistos, (id) => ocurrencias?.get(id)?.length ?? 0, 8),
     }
-  }, [riesgos, datos, proceso, todos])
+  }, [riesgos, datos, ocurrencias, proceso, todos])
 
   return (
     <PanelVisual
@@ -152,20 +155,30 @@ function InformacionRiesgos({ onVolver, publicados }: Props) {
             <TarjetaGrafica titulo="Efectividad de controles" descripcion="Estado del control de cada riesgo">
               <BarraProporcion segmentos={resumen.efectividad} total={resumen.total} />
             </TarjetaGrafica>
-            <TarjetaGrafica titulo="Riesgos prioritarios" descripcion={`Los ${resumen.prioritarios.length} más graves`}>
-              <TablaDestacados
-                tituloNivel="Nivel"
-                encabezados={todos ? ['Evento / Riesgo', 'Proceso', 'Efectividad'] : ['Evento / Riesgo', 'Efectividad']}
-                filas={resumen.prioritarios.map(({ riesgo, nivel }) => ({
-                  id: riesgo.id,
-                  nivel,
-                  celdas: [
-                    riesgo.evento_riesgo,
-                    ...(todos ? [riesgo.proceso] : []),
-                    riesgo.efectividad ?? <SinValor key="efectividad" />,
-                  ],
-                }))}
-              />
+            <TarjetaGrafica titulo="Riesgos prioritarios" descripcion="Los 8 más recurrentes">
+              {/* Solo los que se han materializado; la tabla se va llenando conforme haya recurrencias */}
+              {resumen.prioritarios.length > 0 ? (
+                <TablaDestacados
+                  tituloNivel="Nivel"
+                  encabezados={
+                    todos
+                      ? ['Evento / Riesgo', 'Proceso', 'Recurrencia', 'Efectividad']
+                      : ['Evento / Riesgo', 'Recurrencia', 'Efectividad']
+                  }
+                  filas={resumen.prioritarios.map(({ riesgo, nivel, recurrencia }) => ({
+                    id: riesgo.id,
+                    nivel,
+                    celdas: [
+                      riesgo.evento_riesgo,
+                      ...(todos ? [riesgo.proceso] : []),
+                      <b key="recurrencia">{recurrencia}</b>,
+                      riesgo.efectividad ?? <SinValor key="efectividad" />,
+                    ],
+                  }))}
+                />
+              ) : (
+                <p className="panel-visual-vacio">Todavía no hay riesgos materializados.</p>
+              )}
             </TarjetaGrafica>
           </div>
         </>

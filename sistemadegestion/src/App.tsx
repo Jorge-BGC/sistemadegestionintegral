@@ -5,7 +5,7 @@ import Confirmacion from './components/Confirmacion/Confirmacion'
 import InicioSesion from './components/InicioSesion/InicioSesion'
 import PanelRegistros from './components/PanelRegistros/PanelRegistros'
 import { MATRICES_ASPECTOS, type MatrizAspectos } from './config/aspectos'
-import { moduloOportunidades } from './config/oportunidades'
+import { MATRICES_OPORTUNIDADES, type MatrizOportunidades } from './config/matricesOportunidades'
 import { MATRICES_RIESGOS, type MatrizRiesgos } from './config/matricesRiesgos'
 import { usePublicacion } from './hooks/usePublicacion'
 import { useSesion } from './hooks/useSesion'
@@ -23,14 +23,15 @@ type Vista =
   | 'informacion'
   | 'informacion_aspectos'
   | 'oportunidades_menu'
-  | 'oportunidades'
   | 'informacion_oportunidades'
   | 'ambiental'
   | MatrizRiesgos
   | MatrizAspectos
+  | MatrizOportunidades
 
 const esMatrizRiesgos = (v: Vista): v is MatrizRiesgos => v in MATRICES_RIESGOS
 const esMatrizAspectos = (v: Vista): v is MatrizAspectos => v in MATRICES_ASPECTOS
+const esMatrizOportunidades = (v: Vista): v is MatrizOportunidades => v in MATRICES_OPORTUNIDADES
 
 // Acceso discreto de editores: tusitio/#editar abre el formulario de inicio de sesión.
 // Con "#" funciona en cualquier hosting sin configurar redirecciones.
@@ -96,6 +97,20 @@ function App() {
       )
     }
 
+    if (esMatrizOportunidades(vista)) {
+      const { titulo, modulo } = MATRICES_OPORTUNIDADES[vista]
+      return (
+        <PanelRegistros
+          key={vista}
+          titulo={`Evaluación de Oportunidades · ${titulo}`}
+          modulo={modulo}
+          onVolver={ir('oportunidades_menu')}
+          editable={editable}
+          onCambio={publicacion.revisar}
+        />
+      )
+    }
+
     switch (vista) {
       case 'informacion':
         return <InformacionRiesgos onVolver={ir('riesgos')} publicados={!editable} />
@@ -130,23 +145,15 @@ function App() {
           <Bienvenida
             titulo="Evaluación de Oportunidades"
             onVolver={ir('inicio')}
-            opciones={[{ titulo: 'Tabla', onAbrir: ir('oportunidades') }]}
+            opciones={(Object.keys(MATRICES_OPORTUNIDADES) as MatrizOportunidades[]).map((v) => ({
+              titulo: MATRICES_OPORTUNIDADES[v].titulo,
+              onAbrir: ir(v),
+            }))}
             secundarias={[{ titulo: 'Información Visual', onAbrir: ir('informacion_oportunidades') }]}
           />
         )
       case 'informacion_oportunidades':
         return <InformacionOportunidades onVolver={ir('oportunidades_menu')} publicados={!editable} />
-      case 'oportunidades':
-        return (
-          <PanelRegistros
-            key={vista}
-            titulo="Evaluación de Oportunidades"
-            modulo={moduloOportunidades}
-            onVolver={ir('oportunidades_menu')}
-            editable={editable}
-            onCambio={publicacion.revisar}
-          />
-        )
       default:
         return (
           <Bienvenida

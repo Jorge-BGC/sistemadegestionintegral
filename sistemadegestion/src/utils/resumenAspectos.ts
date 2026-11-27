@@ -6,18 +6,16 @@ import type { Nivel, Rango } from '../types/registros'
 
 // Cálculos de la Información Visual de aspectos. Sin React: datos de entrada → números para las gráficas.
 
-// Orden de gravedad de evaluacion_aia (de más a menos significativo)
+// Niveles de evaluacion_aia. El valor F × S (1–16) sigue ordenando la prioridad dentro de cada uno
 export const NIVELES_AIA = [
-  { clave: 'critico', etiqueta: 'Crítico' },
-  { clave: 'alto', etiqueta: 'Alto' },
-  { clave: 'medio', etiqueta: 'Medio' },
-  { clave: 'bajo', etiqueta: 'Bajo' },
+  { clave: 'significativo', etiqueta: 'Significativo' },
+  { clave: 'nosignificativo', etiqueta: 'No significativo' },
 ] as const
 
 export type AspectoEvaluado = {
   aspecto: AspectoConArea
   nivel: Nivel | null
-  clave: string | null // "critico", "alto", …
+  clave: string | null // "significativo" o "nosignificativo"
 }
 
 export function evaluar(aspectos: AspectoConArea[], matriz: Map<string, number>, rangos: Rango[]): AspectoEvaluado[] {
@@ -28,16 +26,6 @@ export function evaluar(aspectos: AspectoConArea[], matriz: Map<string, number>,
 }
 
 export const contarPorNivel = (evaluados: AspectoEvaluado[]) => contar(evaluados, NIVELES_AIA, (e) => e.clave)
-
-// Aspectos en cada celda del mapa de calor, con clave "frecuencia-severidad"
-export function contarCeldas(evaluados: AspectoEvaluado[]) {
-  const conteo = new Map<string, number>()
-  for (const { aspecto } of evaluados) {
-    const k = `${aspecto.frecuencia}-${aspecto.severidad}`
-    conteo.set(k, (conteo.get(k) ?? 0) + 1)
-  }
-  return conteo
-}
 
 // Un renglón por área, en el orden del menú, con su desglose por nivel
 export function porArea(evaluados: AspectoEvaluado[], areas: Categoria[]) {

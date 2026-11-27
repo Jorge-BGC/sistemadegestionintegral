@@ -1,0 +1,5 @@
+/* El resto del estilo está en RegistroMaterializaciones */
+.materializacion-numero {
+  font-weight: 600;
+  color: var(--text-h);
+}

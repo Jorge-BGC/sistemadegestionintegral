@@ -9,6 +9,7 @@ type Props<R extends Registro, B, C> = {
   cat: C
   nombre: string
   editable: boolean
+  onRecargar: () => void
   bloqueada: boolean
   onEditar: (r: R) => void
   onBorrar: (r: R) => void
@@ -20,6 +21,7 @@ function FilaRegistro<R extends Registro, B, C>({
   cat,
   nombre,
   editable,
+  onRecargar,
   bloqueada,
   onEditar,
   onBorrar,
@@ -28,7 +30,7 @@ function FilaRegistro<R extends Registro, B, C>({
     <tr className="fila-registro">
       {columnas.map((col) => (
         <td key={col.titulo} className={col.className}>
-          {col.ver(registro, cat)}
+          {col.ver(registro, cat, { editable, recargar: onRecargar })}
         </td>
       ))}
       {editable && (

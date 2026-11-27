@@ -14,9 +14,9 @@ export function calcularNivel(
   return { valor, descripcion: rango?.descripcion ?? 'Sin rango definido' }
 }
 
-// Primera palabra de la descripción, para el color del nivel:
-// "Extremo: Es necesario…" → "extremo", "Crítico-Significativo: …" → "critico"
+// Nombre del nivel (lo que va antes de ":") sin espacios ni acentos, para su color:
+// "Extremo: Es necesario…" → "extremo", "No significativo: …" → "nosignificativo"
 export function claseNivel(descripcion: string) {
-  const nombre = descripcion.trim().split(/[\s:-]/)[0].toLowerCase()
+  const nombre = descripcion.split(':')[0].trim().toLowerCase()
   return nombre.normalize('NFD').replace(/[^a-z]/g, '')
 }

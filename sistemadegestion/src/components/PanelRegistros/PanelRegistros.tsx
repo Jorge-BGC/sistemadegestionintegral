@@ -64,6 +64,8 @@ function PanelRegistros<R extends Registro, I, B, C>({
       )}
       {r.aviso && <Alerta>{r.aviso}</Alerta>}
 
+      {r.cat && modulo.panel?.(r.cat, { editable, recargar: r.recargar })}
+
       <TablaRegistros
         grupos={modulo.grupos}
         nombre={modulo.nombre}
@@ -71,6 +73,7 @@ function PanelRegistros<R extends Registro, I, B, C>({
         sugerencias={r.cat ? modulo.sugerencias(r.cat) : []}
         cat={r.cat}
         editable={editable}
+        onRecargar={r.recargar}
         registros={r.registros}
         cargando={!r.cat && !r.errorCarga}
         editando={r.editando}

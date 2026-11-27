@@ -1,0 +1,214 @@
+.materializacion {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 112px;
+}
+
+.materializacion-pregunta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.materializacion-pregunta input {
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+/* "▸ 3 veces": abre el registro */
+.materializacion-desplegar {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--accent);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.materializacion-desplegar:hover {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.materializacion-flecha {
+  display: inline-block;
+  transition: transform 0.15s ease;
+}
+
+.materializacion-flecha.abierta {
+  transform: rotate(90deg);
+}
+
+.materializacion-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.materializacion-lista li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 5px 22px 5px 8px;
+  border-left: 2px solid var(--accent);
+  border-radius: 0 4px 4px 0;
+  background: var(--group-bg);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.materializacion-fecha {
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+/* De dónde viene la ocurrencia (riesgos: aspecto ambiental relacionado) */
+.materializacion-origen {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.materializacion-nota {
+  color: var(--text-h);
+}
+
+.materializacion-autor {
+  overflow: hidden;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  color: var(--text);
+}
+
+.materializacion-borrar {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  padding: 0 2px;
+  border: none;
+  background: none;
+  font-size: 15px;
+  line-height: 1;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.materializacion-borrar:hover {
+  color: #dc2626;
+}
+
+.materializacion-error {
+  margin: 0;
+  font-size: 12px;
+  color: var(--alert-text);
+}
+
+/* Modal de registro */
+.materializacion-formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.materializacion-formulario p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-h);
+}
+
+.materializacion-formulario label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.materializacion-formulario input,
+.materializacion-formulario textarea {
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text-h);
+  font: inherit;
+  font-weight: 400;
+  resize: vertical;
+}
+
+.materializacion-formulario input:focus,
+.materializacion-formulario textarea:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.materializacion-formulario footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.materializacion-cancelar,
+.materializacion-registrar {
+  padding: 8px 18px;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.materializacion-cancelar {
+  border: 1px solid var(--border-strong);
+  background: transparent;
+  color: var(--text-h);
+}
+
+.materializacion-cancelar:hover {
+  background: var(--group-bg);
+}
+
+.materializacion-registrar {
+  border: none;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.materializacion-registrar:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+/* Aviso de que también cambia la probabilidad del riesgo relacionado */
+.materializacion-formulario .materializacion-aviso {
+  padding: 8px 12px;
+  border-left: 3px solid var(--estado-proceso);
+  border-radius: 0 6px 6px 0;
+  background: color-mix(in srgb, var(--estado-proceso) 10%, transparent);
+  font-size: 13px;
+}
+
+/* Ayuda bajo el campo "Folio de Acciones" */
+.materializacion-ayuda {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--text);
+}

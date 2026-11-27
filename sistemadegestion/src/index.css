@@ -21,9 +21,9 @@
   --nivel-importante: #fac090;
   --nivel-moderado: #ffff00;
   --nivel-bajo: #ffffff;
-  /* Significancia de aspectos (evaluacion_aia); "alto" y "bajo" comparten color con riesgos */
-  --nivel-critico: #ff0000;
-  --nivel-medio: #ffff00;
+  /* Significancia de aspectos (evaluacion_aia): verde no significativo, rojo significativo */
+  --nivel-nosignificativo: #00b050;
+  --nivel-significativo: #ff0000;
   /* Viabilidad de oportunidades (evaluacion_oportunidades) */
   --nivel-prioritaria: #00ff00;
   --nivel-destacada: #b7f7b7;

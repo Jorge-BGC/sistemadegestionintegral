@@ -121,3 +121,27 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Aviso de que relacionar el riesgo cambia su probabilidad */
+.selector-actividad-nota {
+  margin: 4px 0 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--estado-proceso);
+  border-radius: 0 6px 6px 0;
+  background: color-mix(in srgb, var(--estado-proceso) 10%, transparent);
+  font-size: 13px;
+  color: var(--text-h);
+}
+
+/* Relación preventiva: aviso neutro (no cambia nada) */
+.selector-actividad-nota.preventiva {
+  border-left-color: var(--estado-neutro);
+  background: var(--group-bg);
+}
+
+.selector-actividad-falta {
+  align-self: center;
+  margin-right: auto;
+  font-size: 13px;
+  color: var(--estado-proceso);
+}

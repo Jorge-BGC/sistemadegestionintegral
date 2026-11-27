@@ -2,9 +2,11 @@ import ActividadAspecto from '../components/ActividadAspecto/ActividadAspecto'
 import CampoActividad from '../components/CampoActividad/CampoActividad'
 import CampoOpciones from '../components/CampoOpciones/CampoOpciones'
 import CampoSelect from '../components/CampoSelect/CampoSelect'
+import MaterializacionAspecto from '../components/MaterializacionAspecto/MaterializacionAspecto'
 import ListaItems from '../components/ListaItems/ListaItems'
 import NivelRiesgo from '../components/NivelRiesgo/NivelRiesgo'
 import SinValor from '../components/SinValor/SinValor'
+import ValorAutomatico from '../components/ValorAutomatico/ValorAutomatico'
 import { camposDe, verEscala } from './campos'
 import { cargarCatalogosAspectos, tablaAspectos } from '../services/aspectos'
 import type { AreaAspectos } from '../services/aspectos'
@@ -45,6 +47,24 @@ const agrupar = (os: OpcionConTipo[]) =>
     .sort((a, b) => Object.values(GRUPOS).indexOf(a.grupo) - Object.values(GRUPOS).indexOf(b.grupo))
 
 const tipoDe = (os: OpcionConTipo[], nombre: string) => os.find((o) => o.nombre === nombre)?.tipo ?? ''
+
+// F automática: la calcula la base de datos con las materializaciones (migración 20261125020000)
+const EXPLICACION_F =
+  'Se calcula con las materializaciones de los últimos 12 meses: 1 a 3 → Ocasional, 4 a 11 → Periódica, 12 o más → Continua; ninguna en el último año → Esporádica'
+
+function verFrecuencia(id: number, frecuencia: number, cat: CatalogosAspectos) {
+  const lista = cat.materializaciones.get(id)
+  if (!lista?.length) return verEscala(cat.frecuencia, frecuencia)
+  const haceUnAnio = new Date()
+  haceUnAnio.setFullYear(haceUnAnio.getFullYear() - 1)
+  const desde = haceUnAnio.toISOString().slice(0, 10)
+  const recientes = lista.filter((m) => m.fecha > desde).length
+  return (
+    <ValorAutomatico detalle={`Automática · ${recientes} en 12 meses`} explicacion={EXPLICACION_F}>
+      {verEscala(cat.frecuencia, frecuencia)}
+    </ValorAutomatico>
+  )
+}
 
 // Proceso con que nace una fila nueva: el fijo, o la primera opción del interruptor
 const procesoInicial = ({ procesos }: AreaAspectos) =>
@@ -90,7 +110,16 @@ export const crearModuloAspectos = (
         {
           titulo: 'N.',
           className: 'centro col-n',
-          ver: (a) => a.id,
+          // Número + "¿Se materializó?" y el registro de materializaciones (alimenta la F automática)
+          ver: (a, cat, ctx) => (
+            <MaterializacionAspecto
+              aspectoId={a.id}
+              riesgoId={a.riesgo_id}
+              materializaciones={cat.materializaciones.get(a.id) ?? []}
+              editable={ctx.editable}
+              onCambio={ctx.recargar}
+            />
+          ),
           editar: () => <SinValor />,
         },
         {
@@ -108,13 +137,22 @@ export const crearModuloAspectos = (
               principal={a.actividad_principal}
               sub={a.actividad_sub}
               riesgoId={a.riesgo_id}
+              tipoRelacion={a.tipo_relacion}
+              fechaRelacion={a.fecha_relacion}
+              materializado={cat.materializaciones.has(a.id)}
               riesgos={cat.riesgos}
             />
           ),
           // Sin texto libre: se elige en el modal (principal → sub → riesgo opcional)
           editar: (b, cambiar, cat) => (
             <CampoActividad
-              valor={{ principal: b.actividad_principal, sub: b.actividad_sub, riesgoId: b.riesgo_id }}
+              valor={{
+                principal: b.actividad_principal,
+                sub: b.actividad_sub,
+                riesgoId: b.riesgo_id,
+                tipoRelacion: b.tipo_relacion,
+              }}
+              materializado={b.id !== '' && cat.materializaciones.has(Number(b.id))}
               actividades={cat.actividades}
               riesgos={cat.riesgos}
               areaRiesgos={area.procesoRiesgos}
@@ -122,6 +160,7 @@ export const crearModuloAspectos = (
                 cambiar('actividad_principal', e.principal)
                 cambiar('actividad_sub', e.sub)
                 cambiar('riesgo_id', e.riesgoId)
+                cambiar('tipo_relacion', e.tipoRelacion)
               }}
             />
           ),
@@ -188,8 +227,12 @@ export const crearModuloAspectos = (
         {
           titulo: 'F',
           className: 'centro col-escala',
-          ver: (a, cat) => verEscala(cat.frecuencia, a.frecuencia),
-          editar: campo.escala('frecuencia', 'Frecuencia de ocurrencia', (cat) => cat.frecuencia),
+          // Con materializaciones la calcula la base de datos; sin ellas se captura a mano
+          ver: (a, cat) => verFrecuencia(a.id, a.frecuencia, cat),
+          editar: (b, cambiar, cat) =>
+            b.id && cat.materializaciones.has(Number(b.id))
+              ? verFrecuencia(Number(b.id), Number(b.frecuencia), cat)
+              : campo.escala('frecuencia', 'Frecuencia de ocurrencia', (c) => c.frecuencia)(b, cambiar, cat),
         },
         {
           titulo: 'S',
@@ -234,151 +277,169 @@ export const crearModuloAspectos = (
 })
 
 // Manufactura de EPS: sus actividades y los riesgos de la matriz "Manufactura EPS"
-export const moduloAspectosMeps = crearModuloAspectos({
+const areaMeps: AreaAspectos = {
   clave: 'meps',
   procesos: { tabla: 'procesos_aia_meps' },
   actividades: 'actividad_aia_meps',
   procesoRiesgos: 'Manufactura EPS',
-})
+}
 
 // Gestión de Capital Humano: sus actividades y los riesgos de la matriz "Capital Humano"
-export const moduloAspectosGch = crearModuloAspectos({
+const areaGch: AreaAspectos = {
   clave: 'gch',
   procesos: { tabla: 'procesos_aia_gch' },
   actividades: 'actividad_aia_gch',
   procesoRiesgos: 'Capital Humano',
-})
+}
 
 // Gestión de Calidad: proceso fijo, sus actividades y los riesgos de la matriz "Gestión de Calidad"
-export const moduloAspectosGc = crearModuloAspectos({
+const areaGc: AreaAspectos = {
   clave: 'gc',
   procesos: { fijo: 'Gestión de Calidad' },
   actividades: 'actividad_aia_gc',
   procesoRiesgos: 'Gestión de Calidad',
-})
+}
 
 // Entrega de Producto al Cliente: sus procesos, actividades y los riesgos de la matriz del mismo nombre
-export const moduloAspectosEpc = crearModuloAspectos({
+const areaEpc: AreaAspectos = {
   clave: 'epc',
   procesos: { tabla: 'procesos_aia_epc' },
   actividades: 'actividad_aia_epc',
   procesoRiesgos: 'Entrega de Producto al Cliente',
-})
+}
 
 // Programación de la Cadena Productiva: proceso con interruptor (Altamira por defecto)
 // y los riesgos de la matriz "Programación de la Cadena"
-export const moduloAspectosPcp = crearModuloAspectos({
+const areaPcp: AreaAspectos = {
   clave: 'pcp',
   procesos: {
     opciones: ['Programación de la Cadena Productiva (Altamira)', 'Programación de la Cadena Productiva (CDMX)'],
   },
   actividades: 'actividad_aia_pcp',
   procesoRiesgos: 'Programación de la Cadena',
-})
+}
 
 // Comercialización de EPS: proceso fijo y los riesgos de la matriz "Comercialización EPS"
-export const moduloAspectosCeps = crearModuloAspectos({
+const areaCeps: AreaAspectos = {
   clave: 'ceps',
   procesos: { fijo: 'Comercialización de Poliestireno expandible (CDMX)' },
   actividades: 'actividad_aia_ceps',
   procesoRiesgos: 'Comercialización EPS',
-})
+}
 
 // Administración Financiera: proceso con interruptor (Altamira por defecto)
 // y los riesgos de la matriz "Administración Financiera"
-export const moduloAspectosAf = crearModuloAspectos({
+const areaAf: AreaAspectos = {
   clave: 'af',
   procesos: { opciones: ['Administración Financiera (Altamira)', 'Administración Financiera (CDMX)'] },
   actividades: 'actividad_aia_af',
   procesoRiesgos: 'Administración Financiera',
-})
+}
 
 // MASH: sus procesos, actividades y los riesgos de la matriz "MASH"
-export const moduloAspectosMash = crearModuloAspectos({
+const areaMash: AreaAspectos = {
   clave: 'mash',
   procesos: { tabla: 'procesos_aia_mash' },
   actividades: 'actividad_aia_mash',
   procesoRiesgos: 'MASH',
-})
+}
 
 // Desarrollo Tecnológico: sus procesos, actividades y los riesgos de la matriz del mismo nombre
-export const moduloAspectosDt = crearModuloAspectos({
+const areaDt: AreaAspectos = {
   clave: 'dt',
   procesos: { tabla: 'procesos_aia_dt' },
   actividades: 'actividad_aia_dt',
   procesoRiesgos: 'Desarrollo Tecnológico',
-})
+}
 
 // Admon Proyectos: proceso fijo y los riesgos de la matriz "Admon Proyectos"
-export const moduloAspectosAp = crearModuloAspectos({
+const areaAp: AreaAspectos = {
   clave: 'ap',
   procesos: { fijo: 'Proyectos (Altamira)' },
   actividades: 'actividad_aia_ap',
   procesoRiesgos: 'Admon Proyectos',
-})
+}
 
 // Cadena de Suministro: sus procesos, actividades y los riesgos de la matriz "Cadena Suministro"
 // (así, sin "de", está en procesos_riesgos)
-export const moduloAspectosCs = crearModuloAspectos({
+const areaCs: AreaAspectos = {
   clave: 'cs',
   procesos: { tabla: 'procesos_aia_cs' },
   actividades: 'actividad_aia_cs',
   procesoRiesgos: 'Cadena Suministro',
-})
+}
 
 // Mantenimiento: proceso fijo y los riesgos de la matriz "Mantenimiento"
-export const moduloAspectosM = crearModuloAspectos({
+const areaM: AreaAspectos = {
   clave: 'm',
   procesos: { fijo: 'Mantenimiento' },
   actividades: 'actividad_aia_m',
   procesoRiesgos: 'Mantenimiento',
-})
+}
 
 // TI: proceso con interruptor (Altamira por defecto) y los riesgos de la matriz "TI"
-export const moduloAspectosTi = crearModuloAspectos({
+const areaTi: AreaAspectos = {
   clave: 'ti',
   procesos: { opciones: ['Tecnologías de la Información (Altamira)', 'Tecnologías de la Información (CDMX)'] },
   actividades: 'actividad_aia_ti',
   procesoRiesgos: 'TI',
-})
+}
 
 // Sustentabilidad & ESG: proceso fijo y los riesgos de la matriz "Sustentabilidad & ESG"
-export const moduloAspectosSesg = crearModuloAspectos({
+const areaSesg: AreaAspectos = {
   clave: 'sesg',
   procesos: { fijo: 'Sustentabilidad & ESG (CDMX)' },
   actividades: 'actividad_aia_sesg',
   procesoRiesgos: 'Sustentabilidad & ESG',
-})
+}
 
 // Generación de Valor a Clientes: proceso con interruptor (Altamira por defecto)
 // y los riesgos de la matriz "Generación de Valor Clientes"
-export const moduloAspectosGvc = crearModuloAspectos({
+const areaGvc: AreaAspectos = {
   clave: 'gvc',
   procesos: {
     opciones: ['Generación de Valor a Clientes (Altamira)', 'Generación de Valor a Clientes (CDMX)'],
   },
   actividades: 'actividad_aia_gvc',
   procesoRiesgos: 'Generación de Valor Clientes',
+}
+
+// Servicios Generales: proceso con interruptor (Altamira por defecto); sin matriz de riesgos asociada,
+// así que no ofrece "Relacionar riesgo".
+const areaSg: AreaAspectos = {
+  clave: 'sg',
+  procesos: { opciones: ['Todos los procesos (Altamira)', 'Todos los procesos (CDMX)'] },
+  actividades: 'actividad_aia_sg',
+  procesoRiesgos: null,
+}
+
+// Botón del menú: su texto, la clave del área (columna "area"), el proceso de su matriz de riesgos
+// (para relacionar sus aspectos desde la Evaluación de Oportunidades) y su módulo
+const matrizAspectos = (titulo: string, area: AreaAspectos) => ({
+  titulo,
+  area: area.clave,
+  procesoRiesgos: area.procesoRiesgos,
+  modulo: crearModuloAspectos(area),
 })
 
 // Botones del menú "Matriz de Aspectos e Impactos Ambientales": uno por área
-// area: debe ser la misma "clave" con que se creó su módulo
 export const MATRICES_ASPECTOS = {
-  aspectos_meps: { titulo: 'Manufactura de EPS', area: 'meps', modulo: moduloAspectosMeps },
-  aspectos_gch: { titulo: 'Gestión de Capital Humano', area: 'gch', modulo: moduloAspectosGch },
-  aspectos_gc: { titulo: 'Gestión de Calidad', area: 'gc', modulo: moduloAspectosGc },
-  aspectos_epc: { titulo: 'Entrega de Producto al Cliente', area: 'epc', modulo: moduloAspectosEpc },
-  aspectos_pcp: { titulo: 'Programación de la Cadena Productiva', area: 'pcp', modulo: moduloAspectosPcp },
-  aspectos_ceps: { titulo: 'Comercialización de EPS', area: 'ceps', modulo: moduloAspectosCeps },
-  aspectos_af: { titulo: 'Administración Financiera', area: 'af', modulo: moduloAspectosAf },
-  aspectos_mash: { titulo: 'MASH', area: 'mash', modulo: moduloAspectosMash },
-  aspectos_dt: { titulo: 'Desarrollo Tecnológico', area: 'dt', modulo: moduloAspectosDt },
-  aspectos_ap: { titulo: 'Admon Proyectos', area: 'ap', modulo: moduloAspectosAp },
-  aspectos_cs: { titulo: 'Cadena de Suministro', area: 'cs', modulo: moduloAspectosCs },
-  aspectos_m: { titulo: 'Mantenimiento', area: 'm', modulo: moduloAspectosM },
-  aspectos_ti: { titulo: 'TI', area: 'ti', modulo: moduloAspectosTi },
-  aspectos_sesg: { titulo: 'Sustentabilidad & ESG', area: 'sesg', modulo: moduloAspectosSesg },
-  aspectos_gvc: { titulo: 'Generación de Valor a Clientes', area: 'gvc', modulo: moduloAspectosGvc },
+  aspectos_meps: matrizAspectos('Manufactura de EPS', areaMeps),
+  aspectos_gch: matrizAspectos('Gestión de Capital Humano', areaGch),
+  aspectos_gc: matrizAspectos('Gestión de Calidad', areaGc),
+  aspectos_epc: matrizAspectos('Entrega de Producto al Cliente', areaEpc),
+  aspectos_pcp: matrizAspectos('Programación de la Cadena Productiva', areaPcp),
+  aspectos_ceps: matrizAspectos('Comercialización de EPS', areaCeps),
+  aspectos_af: matrizAspectos('Administración Financiera', areaAf),
+  aspectos_mash: matrizAspectos('MASH', areaMash),
+  aspectos_dt: matrizAspectos('Desarrollo Tecnológico', areaDt),
+  aspectos_ap: matrizAspectos('Admon Proyectos', areaAp),
+  aspectos_cs: matrizAspectos('Cadena de Suministro', areaCs),
+  aspectos_m: matrizAspectos('Mantenimiento', areaM),
+  aspectos_ti: matrizAspectos('TI', areaTi),
+  aspectos_sesg: matrizAspectos('Sustentabilidad & ESG', areaSesg),
+  aspectos_gvc: matrizAspectos('Generación de Valor a Clientes', areaGvc),
+  aspectos_sg: matrizAspectos('Servicios Generales', areaSg),
 }
 
 export type MatrizAspectos = keyof typeof MATRICES_ASPECTOS

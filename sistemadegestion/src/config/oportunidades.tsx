@@ -1,28 +1,31 @@
+import CampoRelacion from '../components/CampoRelacion/CampoRelacion'
 import InsigniaNivel from '../components/InsigniaNivel/InsigniaNivel'
 import ListaItems from '../components/ListaItems/ListaItems'
+import RelacionOportunidad from '../components/RelacionOportunidad/RelacionOportunidad'
 import SinValor from '../components/SinValor/SinValor'
+import ValorAutomatico from '../components/ValorAutomatico/ValorAutomatico'
 import { camposDe, verEscala } from './campos'
-import { cargarCatalogosOportunidades, tablaOportunidades } from '../services/oportunidades'
+import { cargarCatalogosOportunidadesProceso, tablaOportunidades } from '../services/oportunidades'
 import {
   aBorradorOportunidad,
   aDatosOportunidad,
   borradorOportunidadVacio,
   faltantesOportunidad,
 } from '../utils/borradorOportunidad'
-import { formatoFecha } from '../utils/fecha'
+import { formatoFecha, unAnioDespues } from '../utils/fecha'
 import { aNumero } from '../utils/lista'
 import { calcularNivel } from '../utils/nivel'
 import type { Nivel, Modulo } from '../types/registros'
 import type {
   BorradorOportunidad,
-  CatalogosOportunidades,
+  CatalogosOportunidadesProceso,
   Oportunidad,
   OportunidadInput,
 } from '../types/oportunidades'
 
-const campo = camposDe<BorradorOportunidad, CatalogosOportunidades>()
+const campo = camposDe<BorradorOportunidad, CatalogosOportunidadesProceso>()
 
-const nivel = (cat: CatalogosOportunidades, i: number | null, t: number | null) =>
+const nivel = (cat: CatalogosOportunidadesProceso, i: number | null, t: number | null) =>
   calcularNivel(cat.matriz, cat.evaluacion, i, t)
 
 // Clasificación: el número de la matriz I×T, con el color de su rango
@@ -31,25 +34,25 @@ const clasificacion = (n: Nivel | null) => (n ? <InsigniaNivel nivel={n} /> : <S
 // Nivel de viabilidad: la descripción del rango donde cae la clasificación
 const viabilidad = (n: Nivel | null) => (n ? n.descripcion : <SinValor />)
 
-export const moduloOportunidades: Modulo<
-  Oportunidad,
-  OportunidadInput,
-  BorradorOportunidad,
-  CatalogosOportunidades
-> = {
+const EXPLICACION_VIGENCIA = 'Se calcula sola: un año después de la fecha de incorporación'
+
+// Evaluación de oportunidades de un proceso (mismo nombre que en la matriz de riesgos): las filas nuevas
+// ya traen ese proceso (fijo) y se pueden relacionar sus riesgos y los aspectos de su área
+// (areaAspectos: clave de la matriz de aspectos; null si el proceso no tiene).
+export const crearModuloOportunidades = (
+  proceso: string,
+  areaAspectos: string | null,
+): Modulo<Oportunidad, OportunidadInput, BorradorOportunidad, CatalogosOportunidadesProceso> => ({
   nombre: 'oportunidad',
   textoVacio: 'No hay oportunidades registradas. Usa el botón + para agregar una.',
-  ...tablaOportunidades,
-  cargarCatalogos: cargarCatalogosOportunidades,
-  vacio: borradorOportunidadVacio,
+  ...tablaOportunidades(proceso),
+  cargarCatalogos: (publicados) => cargarCatalogosOportunidadesProceso(proceso, areaAspectos, publicados),
+  vacio: () => ({ ...borradorOportunidadVacio(), proceso }),
   aBorrador: aBorradorOportunidad,
   aDatos: aDatosOportunidad,
   faltantes: faltantesOportunidad,
   confirmarBorrado: (o) => `¿Borrar la oportunidad N. ${o.id} (${o.oportunidad})?`,
-  sugerencias: (cat) => [
-    ['dl-procesos-eo', cat.procesos],
-    ['dl-origen-eo', cat.origenes],
-  ],
+  sugerencias: (cat) => [['dl-origen-eo', cat.origenes]],
   grupos: [
     {
       titulo: '',
@@ -61,16 +64,17 @@ export const moduloOportunidades: Modulo<
           editar: () => <SinValor />,
         },
         {
+          titulo: 'Proceso',
+          className: 'col-media',
+          ver: (o) => o.proceso,
+          // Fijo: el del dashboard
+          editar: (b) => b.proceso,
+        },
+        {
           titulo: 'Enfoque',
           className: 'col-corta',
           ver: (o) => o.enfoque,
           editar: campo.seleccion('enfoque', 'Enfoque', (cat) => cat.enfoques),
-        },
-        {
-          titulo: 'Proceso',
-          className: 'col-media',
-          ver: (o) => o.proceso,
-          editar: campo.texto('proceso', 'Proceso', { lista: 'dl-procesos-eo', placeholder: 'Proceso' }),
         },
         {
           titulo: 'Fecha de Incorporación',
@@ -93,8 +97,23 @@ export const moduloOportunidades: Modulo<
         {
           titulo: 'Riesgo y/o Aspecto Relacionado',
           className: 'col-media',
-          ver: (o) => o.riesgo_aspecto,
-          editar: campo.texto('riesgo_aspecto', 'Riesgo y/o Aspecto Relacionado'),
+          ver: (o, cat) => (
+            <RelacionOportunidad riesgoId={o.riesgo_id} aspectoId={o.aspecto_id} riesgos={cat.riesgos} aspectos={cat.aspectos} />
+          ),
+          // Sin texto libre: se elige en el modal (riesgos y aspectos del mismo proceso)
+          editar: (b, cambiar, cat) => (
+            <CampoRelacion
+              valor={{ riesgoId: b.riesgo_id, aspectoId: b.aspecto_id }}
+              proceso={proceso}
+              riesgos={cat.riesgos}
+              aspectos={cat.aspectos}
+              conAspectos={areaAspectos !== null}
+              onChange={(r) => {
+                cambiar('riesgo_id', r.riesgoId)
+                cambiar('aspecto_id', r.aspectoId)
+              }}
+            />
+          ),
         },
         {
           titulo: '¿Cuál es la Oportunidad?',
@@ -144,9 +163,17 @@ export const moduloOportunidades: Modulo<
           titulo: 'Vigencia de OP',
           className: 'centro col-fecha',
           ver: (o) => formatoFecha(o.vigencia),
-          editar: campo.fecha('vigencia', 'Vigencia de OP'),
+          // Automática: un año después de la fecha de incorporación (la base de datos la guarda igual)
+          editar: (b) =>
+            b.fecha_incorporacion ? (
+              <ValorAutomatico detalle="Automática · 1 año después" explicacion={EXPLICACION_VIGENCIA}>
+                {formatoFecha(unAnioDespues(b.fecha_incorporacion))}
+              </ValorAutomatico>
+            ) : (
+              <span title="Se calcula al elegir la fecha de incorporación">NA</span>
+            ),
         },
       ],
     },
   ],
-}
+})

@@ -52,11 +52,11 @@
   background: #ffff00;
 }
 
-/* Aspectos ambientales (evaluacion_aia); "bajo" y "alto" comparten color con riesgos */
-.nivel-medio {
-  background: #ffff00;
+/* Aspectos ambientales (evaluacion_aia): solo dos niveles */
+.nivel-nosignificativo {
+  background: #00b050;
 }
 
-.nivel-critico {
+.nivel-significativo {
   background: #ff0000;
 }

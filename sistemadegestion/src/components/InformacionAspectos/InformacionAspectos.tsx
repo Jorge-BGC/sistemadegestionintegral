@@ -1,9 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import BarraProporcion from '../BarraProporcion/BarraProporcion'
 import BarrasConteo from '../BarrasConteo/BarrasConteo'
-import BarrasNivel from '../BarrasNivel/BarrasNivel'
 import Leyenda from '../Leyenda/Leyenda'
-import MapaCalor from '../MapaCalor/MapaCalor'
 import NivelesPorGrupo from '../NivelesPorGrupo/NivelesPorGrupo'
 import PanelVisual from '../PanelVisual/PanelVisual'
 import SinValor from '../SinValor/SinValor'
@@ -14,11 +12,9 @@ import { AREAS_ASPECTOS } from '../../config/aspectos'
 import { cargarDatosVisualesAspectos, listarTodosAspectos } from '../../services/aspectos'
 import type { AspectoConArea } from '../../services/aspectos'
 import { porcentaje, segmentosEfectividad } from '../../utils/graficas'
-import { calcularNivel } from '../../utils/nivel'
 import {
   NIVELES_AIA,
   aspectosFrecuentes,
-  contarCeldas,
   contarPorNivel,
   evaluar,
   masSignificativos,
@@ -71,14 +67,13 @@ function InformacionAspectos({ onVolver, publicados }: Props) {
     return {
       total: vistos.length,
       niveles,
-      significativos: niveles.critico + niveles.alto,
+      significativos: niveles.significativo,
       beneficos: tipos.find((t) => t.clave === 'Benéfico')?.valor ?? 0,
       adversos: tipos.find((t) => t.clave === 'Adverso')?.valor ?? 0,
       conRiesgo: vistos.filter((e) => e.aspecto.riesgo_id !== null).length,
       tipos,
       estados: segmentosEstado(vistos),
       efectividad: segmentosEfectividad(vistos.map((e) => e.aspecto.efectividad)),
-      celdas: contarCeldas(vistos),
       areas,
       conAspectos: areas.filter((a) => a.total > 0).length,
       frecuentes: aspectosFrecuentes(vistos, 6),
@@ -119,8 +114,8 @@ function InformacionAspectos({ onVolver, publicados }: Props) {
             <TarjetaIndicador
               etiqueta="Significativos"
               valor={resumen.significativos}
-              detalle={`Crítico y Alto · ${porcentaje(resumen.significativos, resumen.total)}% del total`}
-              color="--nivel-critico"
+              detalle={`valor F × S de 9 a 16 · ${porcentaje(resumen.significativos, resumen.total)}% del total`}
+              color="--nivel-significativo"
             />
             <TarjetaIndicador
               etiqueta="Impactos benéficos"
@@ -135,25 +130,6 @@ function InformacionAspectos({ onVolver, publicados }: Props) {
               color="--accent"
             />
           </section>
-
-          <div className="panel-visual-par">
-            <TarjetaGrafica
-              titulo="Mapa de calor"
-              descripcion="Dónde se concentran los aspectos según su frecuencia y severidad"
-            >
-              <MapaCalor
-                ejeY={{ titulo: 'Severidad', escala: datos.severidad }}
-                ejeX={{ titulo: 'Frecuencia', escala: datos.frecuencia }}
-                nivel={(s, f) => calcularNivel(datos.matriz, datos.evaluacion, f, s)}
-                conteo={(s, f) => resumen.celdas.get(`${f}-${s}`) ?? 0}
-                singular="aspecto"
-                plural="aspectos"
-              />
-            </TarjetaGrafica>
-            <TarjetaGrafica titulo="Distribución por significancia" descripcion="Cuántos aspectos hay en cada nivel">
-              <BarrasNivel niveles={NIVELES_AIA} conteo={resumen.niveles} total={resumen.total} />
-            </TarjetaGrafica>
-          </div>
 
           {todas && (
             <TarjetaGrafica

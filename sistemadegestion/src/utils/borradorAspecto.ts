@@ -3,10 +3,12 @@ import type { AspectoAmbiental, AspectoAmbientalInput, BorradorAspecto } from '.
 
 export function borradorAspectoVacio(): BorradorAspecto {
   return {
+    id: '',
     proceso: '',
     actividad_principal: '',
     actividad_sub: '',
     riesgo_id: '',
+    tipo_relacion: '',
     estado_proceso: '',
     aspecto: '',
     real_potencial: '',
@@ -22,10 +24,12 @@ export function borradorAspectoVacio(): BorradorAspecto {
 
 export function aBorradorAspecto(a: AspectoAmbiental): BorradorAspecto {
   return {
+    id: String(a.id),
     proceso: a.proceso,
     actividad_principal: a.actividad_principal,
     actividad_sub: a.actividad_sub,
     riesgo_id: a.riesgo_id === null ? '' : String(a.riesgo_id),
+    tipo_relacion: a.tipo_relacion ?? '',
     estado_proceso: a.estado_proceso ?? '',
     aspecto: a.aspecto,
     real_potencial: a.real_potencial ?? '',
@@ -55,6 +59,7 @@ export function aDatosAspecto(b: BorradorAspecto): AspectoAmbientalInput {
     folio: b.folio.trim() || 'NA',
     efectividad: b.efectividad || null,
     riesgo_id: b.riesgo_id ? Number(b.riesgo_id) : null,
+    tipo_relacion: b.riesgo_id ? b.tipo_relacion || 'Preventiva' : null,
   }
 }
 

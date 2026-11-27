@@ -11,6 +11,8 @@ type Props<R extends Registro, B, C> = {
   sugerencias: [id: string, valores: string[]][]
   cat: C | null
   editable: boolean
+  // Para las celdas que hacen cambios por su cuenta (p. ej. registrar una materialización)
+  onRecargar: () => void
   registros: R[]
   cargando: boolean
   editando: Editando
@@ -30,6 +32,7 @@ function TablaRegistros<R extends Registro, B, C>({
   sugerencias,
   cat,
   editable,
+  onRecargar,
   registros,
   cargando,
   editando,
@@ -113,6 +116,7 @@ function TablaRegistros<R extends Registro, B, C>({
                     cat={cat}
                     nombre={nombre}
                     editable={editable}
+                    onRecargar={onRecargar}
                     bloqueada={editando !== null}
                     onEditar={onEditar}
                     onBorrar={onBorrar}

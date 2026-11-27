@@ -19,6 +19,9 @@ export function useRegistros<R extends Registro, I, B, C>(
   const [guardando, setGuardando] = useState(false)
   // Registro que espera confirmación para borrarse
   const [porBorrar, setPorBorrar] = useState<R | null>(null)
+  // Cambia para forzar una recarga (recargar())
+  const [version, setVersion] = useState(0)
+  const recargar = useCallback(() => setVersion((v) => v + 1), [])
 
   // Se recarga al iniciar o cerrar sesión: cambia entre borrador y publicado
   useEffect(() => {
@@ -34,7 +37,7 @@ export function useRegistros<R extends Registro, I, B, C>(
     return () => {
       vigente = false
     }
-  }, [modulo, editable])
+  }, [modulo, editable, version])
 
   const cambiar: Cambiar<B> = (campo, valor) => setBorrador((b) => ({ ...b, [campo]: valor }))
 
@@ -74,6 +77,8 @@ export function useRegistros<R extends Registro, I, B, C>(
       }
       setEditando(null)
       setAviso(null)
+      // Lo de arriba de la tabla puede depender de lo guardado (p. ej. cambiar el folio resuelve pendientes)
+      if (modulo.panel) recargar()
       onCambio?.()
     } catch (e) {
       setAviso(`No se pudo guardar: ${(e as Error).message}`)
@@ -113,6 +118,7 @@ export function useRegistros<R extends Registro, I, B, C>(
     cancelar,
     guardar,
     porBorrar,
+    recargar,
     pedirBorrar,
     cancelarBorrar,
     confirmarBorrado,

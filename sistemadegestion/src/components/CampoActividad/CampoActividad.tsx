@@ -8,14 +8,17 @@ import './CampoActividad.css'
 
 type Props = {
   valor: ActividadElegida
+  // El aspecto ya tiene materializaciones (ver ActividadAspecto)
+  materializado: boolean
   actividades: ActividadCatalogo[]
   riesgos: RiesgoRelacionable[]
-  areaRiesgos: string
+  // null: el área no tiene matriz de riesgos y no se ofrece "Relacionar riesgo"
+  areaRiesgos: string | null
   onChange: (elegida: ActividadElegida) => void
 }
 
 // Celda en edición de Actividad/Evento: lo elegido + botón que abre el selector (no se escribe a mano)
-function CampoActividad({ valor, actividades, riesgos, areaRiesgos, onChange }: Props) {
+function CampoActividad({ valor, materializado, actividades, riesgos, areaRiesgos, onChange }: Props) {
   const [abierto, setAbierto] = useState(false)
 
   return (
@@ -26,6 +29,8 @@ function CampoActividad({ valor, actividades, riesgos, areaRiesgos, onChange }: 
             principal={valor.principal}
             sub={valor.sub}
             riesgoId={valor.riesgoId ? Number(valor.riesgoId) : null}
+            tipoRelacion={valor.tipoRelacion || null}
+            materializado={materializado}
             riesgos={riesgos}
           />
         ) : (
@@ -47,6 +52,7 @@ function CampoActividad({ valor, actividades, riesgos, areaRiesgos, onChange }: 
           riesgos={riesgos}
           areaRiesgos={areaRiesgos}
           inicial={valor}
+          materializado={materializado}
           onCerrar={() => setAbierto(false)}
           onConfirmar={(elegida) => {
             onChange(elegida)

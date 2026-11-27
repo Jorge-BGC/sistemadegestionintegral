@@ -36,7 +36,7 @@ function TablaDestacados({ tituloNivel, encabezados, filas }: Props) {
               <td>
                 <span className="tabla-destacados-nivel">
                   <InsigniaNivel nivel={f.nivel} />
-                  {f.nivel.descripcion.split(/[:-]/)[0]}
+                  {f.nivel.descripcion.split(':')[0]}
                 </span>
               </td>
               {f.celdas.map((c, i) => (

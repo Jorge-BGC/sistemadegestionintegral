@@ -8,13 +8,13 @@ export function borradorOportunidadVacio(): BorradorOportunidad {
     fecha_incorporacion: '',
     antecedentes: '',
     origen: '',
-    riesgo_aspecto: '',
+    riesgo_id: '',
+    aspecto_id: '',
     oportunidad: '',
     beneficios: '',
     impacto: '',
     tiempo: '',
     folio: 'NA',
-    vigencia: '',
   }
 }
 
@@ -25,37 +25,36 @@ export function aBorradorOportunidad(o: Oportunidad): BorradorOportunidad {
     fecha_incorporacion: o.fecha_incorporacion ?? '',
     antecedentes: o.antecedentes,
     origen: o.origen,
-    riesgo_aspecto: o.riesgo_aspecto,
+    riesgo_id: o.riesgo_id === null ? '' : String(o.riesgo_id),
+    aspecto_id: o.aspecto_id === null ? '' : String(o.aspecto_id),
     oportunidad: o.oportunidad,
     beneficios: deLista(o.beneficios),
     impacto: String(o.impacto),
     tiempo: String(o.tiempo),
     folio: o.folio,
-    vigencia: o.vigencia ?? '',
   }
 }
 
 export function aDatosOportunidad(b: BorradorOportunidad): OportunidadInput {
   return {
     enfoque: b.enfoque,
-    proceso: b.proceso.trim(),
+    proceso: b.proceso,
     fecha_incorporacion: b.fecha_incorporacion || null,
     antecedentes: b.antecedentes.trim(),
     origen: b.origen.trim(),
-    riesgo_aspecto: b.riesgo_aspecto.trim(),
+    riesgo_id: b.riesgo_id ? Number(b.riesgo_id) : null,
+    aspecto_id: b.aspecto_id ? Number(b.aspecto_id) : null,
     oportunidad: b.oportunidad.trim(),
     beneficios: aLista(b.beneficios),
     impacto: Number(b.impacto),
     tiempo: Number(b.tiempo),
     folio: b.folio.trim() || 'NA',
-    vigencia: b.vigencia || null,
   }
 }
 
 export function faltantesOportunidad(b: BorradorOportunidad) {
   const requeridos: [keyof BorradorOportunidad, string][] = [
     ['enfoque', 'Enfoque'],
-    ['proceso', 'Proceso'],
     ['oportunidad', '¿Cuál es la Oportunidad?'],
     ['impacto', 'I'],
     ['tiempo', 'T'],

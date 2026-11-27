@@ -15,6 +15,8 @@ export function borradorRiesgoVacio(): BorradorRiesgo {
     probabilidad: '',
     folio: 'NA',
     efectividad: '',
+    fecha_ocurrencia: '',
+    acciones_cerradas: '',
   }
 }
 
@@ -32,6 +34,8 @@ export function aBorradorRiesgo(r: Riesgo): BorradorRiesgo {
     probabilidad: String(r.probabilidad),
     folio: r.folio,
     efectividad: r.efectividad ?? '',
+    fecha_ocurrencia: r.fecha_ocurrencia ?? '',
+    acciones_cerradas: r.acciones_cerradas ?? '',
   }
 }
 
@@ -49,6 +53,7 @@ export function aDatosRiesgo(b: BorradorRiesgo): RiesgoInput {
     probabilidad: Number(b.probabilidad),
     folio: b.folio.trim() || 'NA',
     efectividad: b.efectividad || null,
+    fecha_ocurrencia: b.fecha_ocurrencia || null,
   }
 }
 

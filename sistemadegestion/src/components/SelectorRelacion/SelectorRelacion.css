@@ -1,0 +1,117 @@
+.selector-relacion {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.selector-relacion-nota {
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--estado-neutro);
+  border-radius: 0 6px 6px 0;
+  background: var(--group-bg);
+  font-size: 13px;
+  color: var(--text-h);
+}
+
+.selector-relacion-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.selector-relacion-seccion {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.selector-relacion-seccion .campo-select {
+  padding: 8px 10px;
+}
+
+.selector-relacion-titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.selector-relacion-titulo span {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.selector-relacion-aviso {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.selector-relacion-pie {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.selector-relacion-principal,
+.selector-relacion-secundario {
+  padding: 8px 18px;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    filter 0.15s ease,
+    background 0.15s ease;
+}
+
+.selector-relacion-principal {
+  border: none;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.selector-relacion-principal:hover {
+  filter: brightness(1.1);
+}
+
+.selector-relacion-secundario {
+  border: 1px solid var(--border-strong);
+  background: transparent;
+  color: var(--text-h);
+}
+
+.selector-relacion-secundario:hover {
+  background: var(--group-bg);
+}
+
+.selector-relacion-enlace {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.selector-relacion-enlace:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.selector-relacion-vista {
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 6px 6px 0;
+  background: var(--edit-bg);
+  color: var(--text-h);
+  font-size: 13px;
+}

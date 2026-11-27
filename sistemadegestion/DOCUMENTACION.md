@@ -3,7 +3,7 @@
 > Documento de referencia para desarrollo, operación y auditoría.
 > Se actualiza con cada cambio del sistema (ver [Historial de cambios](#16-historial-de-cambios)).
 >
-> **Última actualización:** 2026-11-19
+> **Última actualización:** 2026-11-26
 
 ## Contenido
 
@@ -80,7 +80,7 @@ Configuración en `src/config/matricesRiesgos.ts`.
 | Identificación de riesgos | Fuente / Actividad, Evento / Riesgo, Causa, Consecuencia / Impacto, Control |
 | Análisis de riesgo | S (severidad), P (probabilidad) |
 | Valoración de riesgo | Nivel de riesgo (calculado) |
-| Tratamiento de Riesgo | Folio (acciones), Efectividad en el Periodo |
+| Tratamiento de Riesgo | Folio (acciones), Efectividad en el Periodo, Recurrencia |
 
 **Comportamiento de los campos:**
 
@@ -89,34 +89,46 @@ Configuración en `src/config/matricesRiesgos.ts`.
 - **Campos con sugerencias del catálogo** (se pueden escribir libremente): Fuente/Actividad, Causa y Consecuencia.
 - **Control:** se escribe separando con comas y se muestra como lista.
 - **S y P:** tienen un botón "i" que abre la tabla de niveles con su descripción.
-- **Efectividad en el Periodo:** Efectivo / No Efectivo / En Proceso.
+- **P automática:** si el riesgo tiene ocurrencias, la probabilidad la calcula la base de datos (sección 8.5): queda en 5 mientras sus **acciones estén abiertas** y, desde que se validan cerradas, baja sola con el tiempo. En la tabla aparece como "Automática · ocurrió dd/mm/aaaa · acciones abiertas" o "Automática · acciones cerradas dd/mm/aaaa" y no se puede cambiar a mano. Si se quitan las ocurrencias, vuelve sola a la probabilidad capturada a mano.
+- **Folio (acciones):** muestra el folio y, si tiene uno (distinto de NA), el estado de sus acciones: "Acciones abiertas" o "Cerradas el dd/mm/aaaa" (visible para todos). Con acciones abiertas, los editores ven **"¿Cerrar acciones?"** con una casilla a la derecha; al marcarla se pide confirmación ("Esta acción validará que las acciones del folio X han sido cerradas…", Aceptar / Cancelar). Al aceptar, ese día es el día 1 desde el que baja la probabilidad (función `cerrar_acciones_riesgo`). Sin folio no se pueden cerrar.
+- **Efectividad en el Periodo:** Efectivo / No Efectivo / En Proceso. Cambia sola (sección 8.7):
+  - al cambiar el folio → "En Proceso";
+  - cuando la probabilidad automática baja de 5 (a 4, un mes después del cierre de acciones) → "Efectivo";
+  - con cada ocurrencia nueva → "No Efectivo" si el riesgo ya tenía folio (las acciones no lo evitaron) o "En Proceso" si no tenía (NA).
+- **Pendientes (solo editores):** arriba de la tabla aparece la lista "Pendientes" con un renglón "Actualizar las Acciones y el Folio del Riesgo N. x" por cada riesgo del proceso que se materializó y necesita acciones, con el motivo (por ejemplo "Se materializó el aspecto ambiental N. 137 (20/11/2026)"). Se marcan como hechos solos al cambiar el folio del riesgo (en la fila o en "¿Se materializó?"). El modo lectura no los ve.
+- **Recurrencia:** contador de las veces que se ha materializado el riesgo (empieza en 0). Suma todas sus ocurrencias:
+  1. las registradas directamente en el riesgo con "¿Se materializó?" (casilla a la derecha de la pregunta, modal con fecha, nota y **Folio de Acciones** opcional, solo editores). Un folio nuevo se guarda en la columna Folio (efectividad "En Proceso", sin pendiente); vacío o igual al actual, deja el pendiente y la efectividad según la sección 8.7;
+  2. las materializaciones de los aspectos ambientales relacionados con el riesgo;
+  3. los aspectos relacionados "porque ya se materializó" (cada relación suma 1; criterio confirmado el 2026-11-26).
+  - "▸ N veces" despliega el registro con fecha, nota, quién lo capturó y, si viene de un aspecto, de cuál. Solo las directas se borran desde aquí (las de aspectos, en la matriz de aspectos).
+  - Las directas también son fuente de ocurrencia: suben la P (sección 8.5) y, al borrarlas, se recalcula.
 
 ### 2.2 Evaluación de Oportunidades
 
-Una sola tabla (`oportunidades`). El menú tiene **Tabla** e **Información Visual**.
+Una tabla (`oportunidades`) dividida **por proceso**, como la Matriz de Riesgos: el menú tiene los **mismos 15 botones** que la Matriz de Riesgos (se derivan de `MATRICES_RIESGOS`) e **Información Visual**. Cada dashboard muestra solo las oportunidades de su proceso y las filas nuevas ya traen ese proceso.
 
 **Columnas:**
 
 - N.
+- Proceso (fijo: el del dashboard, con el nombre de la matriz de riesgos, p. ej. "TI").
 - Enfoque (catálogo `tipo`).
-- Proceso (sugerencias de `procesos_eo`).
 - Fecha de Incorporación.
 - Antecedentes.
 - Origen (sugerencias de `origen_eo`).
-- Riesgo y/o Aspecto Relacionado.
+- Riesgo y/o Aspecto Relacionado: se elige en un modal (como Actividad/Evento en aspectos) con los botones **"Relacionar riesgo"** y **"Relacionar aspecto ambiental"**. Solo ofrece riesgos de la matriz de riesgos del mismo proceso y aspectos del área de aspectos cuyo `procesoRiesgos` es ese proceso. Se puede relacionar un riesgo, un aspecto o ambos. **Relacionar no modifica nada** del riesgo ni del aspecto (probabilidad, frecuencia, recurrencia, etc.): solo guarda `riesgo_id` / `aspecto_id`.
 - ¿Cuál es la Oportunidad?
 - Impacto Positivo Esperado (beneficios, separados por comas).
 - I (impacto) y T (tiempo), con botón "i".
 - Clasificación (calculada).
 - Nivel de viabilidad (calculado).
 - Folio asignado ("NA" si aún no se toma).
-- Vigencia de OP.
+- Vigencia de OP: **automática**, un año después de la Fecha de Incorporación (NA si no hay fecha). La guarda la base con un *trigger*; en edición se muestra calculada. El 29/02 pasa al 28/02.
 
-Configuración en `src/config/oportunidades.tsx`.
+Configuración: `src/config/oportunidades.tsx` (`crearModuloOportunidades(proceso, areaAspectos)`) y `src/config/matricesOportunidades.ts` (un módulo por proceso). Componentes: `RelacionOportunidad` (celda), `CampoRelacion` (celda en edición) y `SelectorRelacion` (modal).
 
 ### 2.3 Matriz de Aspectos e Impactos Ambientales
 
-Una matriz por área. Todas comparten la tabla `aspectos_ambientales`; la columna `area` separa los registros de cada una. El menú tiene un botón por área y, debajo de una línea separadora, **Información Visual**.
+Una matriz por área (16). Todas comparten la tabla `aspectos_ambientales`; la columna `area` separa los registros de cada una. El menú tiene un botón por área y, debajo de una línea separadora, **Información Visual**.
 
 | Botón (clave `area`) | Columna Proceso | Actividades | Riesgos relacionables (matriz) |
 |---|---|---|---|
@@ -135,6 +147,7 @@ Una matriz por área. Todas comparten la tabla `aspectos_ambientales`; la column
 | TI (`ti`) | Interruptor Altamira / CDMX | `actividad_aia_ti` | TI |
 | Sustentabilidad & ESG (`sesg`) | Fijo: "Sustentabilidad & ESG (CDMX)" | `actividad_aia_sesg` | Sustentabilidad & ESG |
 | Generación de Valor a Clientes (`gvc`) | Interruptor Altamira / CDMX | `actividad_aia_gvc` | Generación de Valor Clientes |
+| Servicios Generales (`sg`) | Interruptor "Todos los procesos" Altamira / CDMX | `actividad_aia_sg` | — (sin matriz de riesgos: no se ofrece "Relacionar riesgo") |
 
 Configuración en `src/config/aspectos.tsx`. La columna Proceso se llena de tres formas posibles:
 
@@ -152,10 +165,17 @@ Configuración en `src/config/aspectos.tsx`. La columna Proceso se llena de tres
 
 **Reglas de llenado:**
 
+- **N. y materializaciones:** debajo del número del aspecto aparece "¿Se materializó?" con una casilla a la derecha (solo para editores).
+  - Cada clic abre un modal para registrar una materialización: fecha (hoy por defecto, sin fechas futuras) y una nota opcional.
+  - La casilla se ve marcada solo mientras se confirma; al registrar (o cancelar) vuelve a quedar vacía, para indicar que se puede usar otra vez. Cada clic registra una materialización nueva.
+  - El botón "▸ N veces" despliega el registro (fecha, nota y quién lo capturó). Todos lo ven; los editores pueden borrar un registro, con confirmación.
+  - Las materializaciones calculan la **F automática** (sección 8.6). Si el aspecto nunca se ha materializado, F es la que se capturó a mano.
+  - Si el aspecto tiene riesgo relacionado, registrar una materialización cuenta como ocurrencia de ese riesgo en esa fecha (sección 8.5); borrarla la quita y la probabilidad se recalcula. El modal lo advierte.
 - **Actividad/Evento** no se escribe a mano. El botón de lista abre un modal con dos selectores:
   1. Actividad principal, sin repetidos.
   2. Subactividad, solo las de esa principal.
   - Con ambos elegidos aparece **"Relacionar riesgo"** (opcional), que ofrece solo los riesgos de la matriz de riesgos del área.
+  - **¿Cómo se relaciona?** Al elegir el riesgo hay que indicar si la relación es **preventiva** (no cambia la probabilidad del riesgo) o **porque ya se materializó** (cuenta como ocurrencia hoy: la probabilidad pasa a 5 y luego baja sola; sección 8.5). Confirmar se habilita hasta elegirlo, y el modal avisa el efecto. En el modal "Se relaciona con este riesgo" se muestra el tipo y, si es materializado, desde cuándo. Si la relación es preventiva pero el aspecto ya tiene materializaciones, no se muestra el aviso "no cambia la probabilidad" (en ninguno de los dos modales), porque esas materializaciones sí cuentan como ocurrencia.
   - En la tabla se muestra **Principal**: sub. Si hay riesgo relacionado, un botón "i" abre "Se relaciona con este riesgo" con su número y nombre.
 - **Aspecto ambiental:** se elige de `aspecto_aia`, agrupado en Adversos y Benéficos.
   - El **Tipo de impacto se llena solo** con el tipo del aspecto elegido.
@@ -166,9 +186,9 @@ Configuración en `src/config/aspectos.tsx`. La columna Proceso se llena de tres
 
 | Panel | Componente | Filtro | Contenido |
 |---|---|---|---|
-| Matriz de Riesgos | `InformacionRiesgos` | Proceso | Indicadores (registrados, requieren atención = Extremo+Alto, controles efectivos, sin evaluar); mapa de calor S×P; distribución por nivel; riesgos por proceso; efectividad de controles; 8 riesgos prioritarios. |
-| Aspectos Ambientales | `InformacionAspectos` | Área | Indicadores (registrados, significativos = Crítico+Alto, benéficos vs adversos, relacionados con un riesgo); mapa de calor S×F; distribución por significancia; aspectos por área; perfil (tipo de impacto, estado del proceso, efectividad); aspectos más frecuentes; 8 más significativos. |
-| Oportunidades | `InformacionOportunidades` | Enfoque | Indicadores (registradas y beneficios, conviene abordar = Prioritaria+Destacada, tomadas = con folio, vigencia por atender); matriz Impacto×Tiempo; nivel de viabilidad; viabilidad por enfoque; por origen; seguimiento (folio y vigencia); 8 oportunidades por abordar. |
+| Matriz de Riesgos | `InformacionRiesgos` | Proceso | Indicadores (registrados, requieren atención = Extremo+Alto, controles efectivos, sin evaluar); mapa de calor S×P; distribución por nivel; riesgos por proceso; efectividad de controles; "Riesgos prioritarios": los 8 más recurrentes (solo riesgos materializados al menos una vez, de mayor a menor recurrencia y, en empate, el de nivel más grave; no se rellena con otros). |
+| Aspectos Ambientales | `InformacionAspectos` | Área | Indicadores (registrados, significativos = valor F × S de 9 a 16, benéficos vs adversos, relacionados con un riesgo); aspectos por área con su desglose de significancia; perfil (tipo de impacto, estado del proceso, efectividad); aspectos más frecuentes; 8 más significativos. |
+| Oportunidades | `InformacionOportunidades` | Proceso (los 15 de la Matriz de Riesgos) | Indicadores (registradas en cuántos procesos y beneficios, conviene abordar = Prioritaria+Destacada, tomadas = con folio, vigencia por atender); matriz Impacto×Tiempo; nivel de viabilidad; viabilidad por proceso (solo con "Todos"; clic filtra); viabilidad por enfoque; por origen; seguimiento (folio y vigencia); 8 oportunidades por abordar (columna Proceso solo con "Todos"). |
 
 **Reglas comunes:**
 
@@ -198,6 +218,7 @@ Configuración en `src/config/aspectos.tsx`. La columna Proceso se llena de tres
 | **Git / GitHub** | — | Control de versiones. Remoto: `sistemadegestionintegral` → `github.com/Jorge-BGC/sistemadegestionintegral`. |
 | **Vercel** | — | Hospedaje del sitio publicado. |
 | **Microsoft Edge (headless)** | — | Solo para pruebas: abrir la app sin ventana, tomar capturas y verificar comportamiento. No forma parte de la app. |
+| **PGlite** (`@electric-sql/pglite`) | 0.2.17 | Solo para pruebas: PostgreSQL real dentro de Node para ejecutar las migraciones y probar triggers y funciones sin tocar Supabase. Se instala en la carpeta de pruebas, no en el proyecto. |
 
 **Sin dependencias adicionales.** No se usan librerías de gráficas, de componentes ni de estilos: las gráficas son HTML/CSS propios, y los estilos son CSS por componente con variables de tema. Así se reduce la superficie de dependencias de terceros.
 
@@ -225,7 +246,7 @@ Los tres tipos de dashboard (riesgos, oportunidades, aspectos) usan los **mismos
 
 - `R` registro guardado, `I` datos que se envían a la base, `B` borrador del formulario (todo texto), `C` catálogos.
 - Define: nombre, columnas agrupadas, sugerencias, `cargarCatalogos(publicados)`, `listar(publicados)`, `crear`, `actualizar`, `borrar`, `vacio`, `aBorrador`, `aDatos`, `faltantes` (validación) y el texto de confirmación de borrado.
-- Cada columna define `ver(registro, catálogos)` y `editar(borrador, cambiar, catálogos)`.
+- Cada columna define `ver(registro, catálogos, contexto)` y `editar(borrador, cambiar, catálogos)`. El contexto (`ContextoFila`) dice si quien mira puede editar y trae `recargar()`, para celdas con acciones propias (como registrar una materialización) que cambian datos en la base.
 - Los constructores de campos (`texto`, `fecha`, `seleccion`, `escala`) están en `src/config/campos.tsx`.
 
 Las matrices por proceso o área se crean con fábricas: `crearModuloRiesgos(proceso, tablaActividades)` y `crearModuloAspectos(area)`. Agregar una matriz nueva es una entrada de configuración (sección 14).
@@ -300,11 +321,11 @@ sistemadegestion/
    ├─ index.css               Tema, colores y estilos globales
    ├─ assets/logo.png         Logo / ícono de pestaña
    ├─ components/             Un componente por carpeta (.tsx + .css)
-   ├─ config/                 campos, riesgos, matricesRiesgos, oportunidades, aspectos
+   ├─ config/                 campos, riesgos, matricesRiesgos, oportunidades, matricesOportunidades, aspectos
    ├─ hooks/                  useRegistros, useSesion, usePublicacion
    ├─ services/               supabase, registros, catalogos, riesgos, oportunidades, aspectos, sesion, publicacion
    ├─ types/                  registros, riesgos, oportunidades, aspectos, graficas
-   └─ utils/                  nivel, lista, fecha, borrador*, graficas, resumen*
+   └─ utils/                  nivel, lista, fecha, borrador*, graficas, resumen*, relaciones
 ```
 
 ---
@@ -317,7 +338,7 @@ Sistema de Gestión Integral (portada)
 │  ├─ 15 botones, uno por proceso → dashboard de esa matriz
 │  └─ ── Información Visual
 ├─ Evaluación de Oportunidades
-│  ├─ Tabla → dashboard
+│  ├─ 15 botones, uno por proceso (los mismos de la Matriz de Riesgos) → dashboard de ese proceso
 │  └─ ── Información Visual
 └─ Matriz de Aspectos e Impactos Ambientales
    ├─ 15 botones, uno por área → dashboard de esa área
@@ -351,13 +372,35 @@ Todas las tablas están en el esquema `public` de Supabase.
 - `fuente_actividad`, `evento_riesgo`, `causa`, `consecuencia_impacto`, `controles` (arreglo).
 - `severidad` y `probabilidad` (1–5).
 - `folio`, `efectividad` (Efectivo / No Efectivo / En Proceso, opcional), `created_at`.
+- `fecha_ocurrencia` (opcional): última ocurrencia, **calculada** desde sus fuentes. Con valor, la probabilidad es automática (sección 8.5).
+- `probabilidad_manual`: la probabilidad capturada a mano. Se usa cuando el riesgo no tiene ocurrencias.
+- `acciones_cerradas` (opcional): día en que se validó el cierre de las acciones ("¿Cerrar acciones?"). Las acciones están cerradas si tiene fecha y no ha habido una ocurrencia posterior. No se envía al guardar la fila.
+
+**`materializaciones_riesgo`** (registro de hechos; no pasa por borrador ni publicación):
+
+- `id`, `riesgo_id` (FK a `riesgos.id`; se borran con el riesgo), `fecha` (no puede ser futura), `nota`, `folio` (Folio de Acciones escrito en el modal; '' si no), `registrado_por`, `created_at`.
+- Lectura para todos; registrar y borrar solo editores (`es_editor()`).
+
+**`pendientes_riesgo`** (lista de tareas de los editores; solo la leen los editores, nadie la escribe desde la app):
+
+- `id`, `riesgo_id` (FK a `riesgos.id`, se borran con el riesgo), `motivo`, `fuente` (`a<id>` materialización de aspecto, `rel<id>` aspecto relacionado como materializado, `r<id>` materialización directa), `creado`, `resuelto`, `resuelto_por`.
+- Los crean los *triggers* de ocurrencia; se resuelven (no se borran) al cambiar el folio del riesgo; si se borra su origen antes de resolverse, se borran.
+
+**`historial_probabilidad`** (solo lo leen los editores; nadie lo escribe desde la app):
+
+- `id`, `riesgo_id`, `fecha` (momento del cambio), `anterior`, `nueva`.
+- `motivo`: "Alta del riesgo", "Edición manual", "Ocurrencia: aspecto ambiental N. x relacionado como materializado", "Cambio de relación con el aspecto ambiental N. x", "Ocurrencia: materialización del aspecto ambiental N. x (dd/mm/aaaa)", "Se borró la materialización del dd/mm/aaaa del aspecto ambiental N. x", "Cierre de acciones validado (folio X)" o "Disminución automática por tiempo desde el cierre de acciones" (antes de `20261127010000`: "…desde la última ocurrencia").
+- `usuario`: correo del editor, o "sistema" en la tarea diaria.
+- Registra cada cambio de probabilidad del **borrador** de riesgos, sea manual o automático.
 
 **`oportunidades`:**
 
 - `id`, `enfoque` (FK a `tipo`), `proceso`, `fecha_incorporacion`.
-- `antecedentes`, `origen`, `riesgo_aspecto`, `oportunidad`, `beneficios` (arreglo).
+- `antecedentes`, `origen`, `oportunidad`, `beneficios` (arreglo).
 - `impacto` y `tiempo` (1–5).
-- `folio` (por defecto 'NA'), `vigencia` (opcional), `created_at`.
+- `folio` (por defecto 'NA'), `vigencia` (= `fecha_incorporacion` + 1 año, la pone el *trigger* `oportunidad_vigencia`), `created_at`.
+- `riesgo_id` (FK a `riesgos`) y `aspecto_id` (FK a `aspectos_ambientales`), opcionales; solo en el borrador tienen llave foránea, con `on delete set null`. Reemplazan al texto libre `riesgo_aspecto` (eliminado en `20261127000000`).
+- `proceso`: nombre del proceso en la matriz de riesgos ("TI", "MASH", …).
 
 **`aspectos_ambientales`:**
 
@@ -366,6 +409,13 @@ Todas las tablas están en el esquema `public` de Supabase.
 - `aspecto`, `real_potencial`, `impacto`, `tipo_impacto` (Benéfico / Adverso).
 - `frecuencia` y `severidad` (1–4), `controles` (arreglo), `folio` (por defecto 'NA'), `efectividad`.
 - `created_at`, `riesgo_id` (FK a `riesgos.id`; si se borra el riesgo queda `null`), `area` (clave del área, por defecto `meps`).
+- `tipo_relacion`: "Preventiva" o "Materializado" (null sin riesgo). `fecha_relacion`: fecha en que quedó relacionado como materializado (la pone la base de datos).
+- `frecuencia_manual`: la F capturada a mano. Se usa mientras el aspecto no tenga materializaciones y se recupera si se borran todas.
+
+**`materializaciones_aspecto`** (registro de hechos; no pasa por borrador ni publicación):
+
+- `id`, `aspecto_id` (FK a `aspectos_ambientales.id`; se borran con el aspecto), `fecha` (no puede ser futura), `nota`, `registrado_por` (correo del editor), `created_at`.
+- Lectura para todos; registrar y borrar solo editores (`es_editor()`).
 
 ### 7.2 Catálogos
 
@@ -378,7 +428,7 @@ Todas las tablas están en el esquema `public` de Supabase.
 | Riesgos | `severidad_riesgo`, `probabilidad_riesgo` | Escalas S y P (`valor` "N: nombre", `descripcion`). |
 | Riesgos | `matriz_riesgo` (severidad, probabilidad, valor) | Valor 1–25 de cada combinación. |
 | Riesgos | `evaluacion_riesgos` (rango, descripcion) | Nivel de riesgo por rango. |
-| Oportunidades | `procesos_eo`, `origen_eo` | Sugerencias de Proceso y Origen. |
+| Oportunidades | `origen_eo` | Sugerencias de Origen. (`procesos_eo` ya no se usa desde `20261127000000`: el proceso lo pone cada dashboard.) |
 | Oportunidades | `impacto_eo`, `tiempo_eo` | Escalas I y T. |
 | Oportunidades | `matriz_eo` (impacto, tiempo, valor) | Clasificación 1–25. |
 | Oportunidades | `evaluacion_oportunidades` | Nivel de viabilidad por rango. |
@@ -397,7 +447,7 @@ Todas las tablas están en el esquema `public` de Supabase.
 
 ## 8. Reglas de cálculo y colores
 
-El nivel de cada registro **no se guarda**: se calcula al mostrarlo con `calcularNivel(matriz, rangos, eje1, eje2)` (`src/utils/nivel.ts`). Primero busca el valor de la matriz y luego el rango donde cae. El nombre del nivel es la primera palabra de su descripción ("Crítico-Significativo: …" → `critico`) y define su color.
+El nivel de cada registro **no se guarda**: se calcula al mostrarlo con `calcularNivel(matriz, rangos, eje1, eje2)` (`src/utils/nivel.ts`). Primero busca el valor de la matriz y luego el rango donde cae. El nombre del nivel es lo que va antes de ":" en su descripción, sin espacios ni acentos ("No significativo: …" → `nosignificativo`), y define su color.
 
 ### 8.1 Riesgos — matriz S × P (valor 1–25; **menor = más grave**)
 
@@ -430,14 +480,14 @@ El nivel de cada registro **no se guarda**: se calcula al mostrarlo con `calcula
 
 ### 8.3 Aspectos — matriz F × S (valor = F × S, 1–16; **mayor = más significativo**)
 
+Solo hay dos niveles. El valor F × S se conserva y ordena la prioridad dentro de cada nivel; por ejemplo, la tabla de "Aspectos más significativos" los ordena de 16 hacia abajo.
+
 | Rango | Significancia | Color |
 |---|---|---|
-| 1 al 4 | Bajo — No significativo | Blanco |
-| 6 al 8 | Medio — No significativo | Amarillo `#ffff00` |
-| 9 al 12 | Alto — Significativo | Naranja `#e36c0a` |
-| 13 al 16 | Crítico — Significativo | Rojo `#ff0000` |
+| 1 al 8 | No significativo — no es necesario establecer acciones; comunicar los impactos y mantener los controles existentes | Verde `#00b050` |
+| 9 al 16 | Significativo — medidas de intervención con al menos un control operacional; si los controles no mitigan el impacto, establecer acciones | Rojo `#ff0000` |
 
-El valor 5 no puede resultar de F × S, así que el hueco entre 4 y 6 no afecta.
+Hasta el 2026-11-25 eran cuatro niveles: Bajo (1–4) y Medio (6–8) eran "No significativos"; Alto (9–12) y Crítico (13–16), "Significativos". El corte en 9 se conserva.
 
 ### 8.4 Colores de estado (paneles)
 
@@ -450,7 +500,103 @@ El valor 5 no puede resultar de F × S, así que el hueco entre 4 y 6 no afecta.
 
 Los tres colores con tono se validaron con el script de la guía de visualización para tres cosas: separación para daltonismo, separación con visión normal y contraste. Donde quedaron en el límite, se compensa con etiqueta y cifra visibles junto a cada color.
 
+### 8.5 Probabilidad de riesgos por ocurrencia y cierre de acciones
+
+**Desde `20261127010000`** (función `probabilidad_riesgo(ocurrencia, cierre)`):
+
+- **Sin ocurrencias:** la capturada a mano.
+- **Con ocurrencias y acciones abiertas** (sin cierre, o la última ocurrencia es posterior al cierre): **5**.
+- **Con acciones cerradas** después de la última ocurrencia: baja con el tiempo **desde el día del cierre** (el cierre es el día 1), con los plazos de la tabla.
+- Una ocurrencia con fecha **del mismo día** del cierre o anterior no reabre las acciones (solo una posterior).
+
+Los plazos salen de las descripciones de `probabilidad_riesgo` (antes de `20261127010000` se contaban desde la última ocurrencia):
+
+| Tiempo desde el cierre de acciones | Probabilidad |
+|---|---|
+| Hasta 1 mes | 5 · Casi Seguro |
+| Más de 1 y hasta 3 meses | 4 · Probable |
+| Más de 3 y hasta 6 meses | 3 · Creíble |
+| Más de 6 meses y hasta 1 año | 2 · Improbable |
+| Más de 1 año | 1 · Raro |
+
+**La fecha de ocurrencia se calcula desde sus fuentes** (migración `20261126000000`, función `fecha_ocurrencia_fuentes`). No es un dato que se sobrescriba, así que todo es reversible.
+
+**Fuentes de ocurrencia de un riesgo** (cuenta la más reciente):
+
+1. **Materializaciones directas** del riesgo (`materializaciones_riesgo`, migración `20261126030000`), registradas con "¿Se materializó?" en la matriz de riesgos.
+2. Aspectos ambientales relacionados con el riesgo **"porque ya se materializó"** (`tipo_relacion = 'Materializado'`). Cuentan con la fecha en que quedaron relacionados así (`fecha_relacion`, la pone la base de datos).
+3. **Materializaciones** registradas en los aspectos relacionados con el riesgo, con cualquier tipo de relación, incluida la preventiva.
+
+**Reglas:**
+
+- **Con fuentes:** `probabilidad = probabilidad_riesgo(fecha, acciones_cerradas)` (ver arriba). No se puede cambiar a mano.
+- **Sin fuentes:** la probabilidad es la capturada a mano (`probabilidad_manual`).
+- **Al perder la última fuente** (se borra la materialización, la relación pasa a preventiva o se quita, o se borra el aspecto), la probabilidad **regresa sola a la manual**. Si quedan otras fuentes, se recalcula con la siguiente más reciente.
+- **Relación preventiva:** no es fuente y no cambia la probabilidad.
+
+**Mecanismo:**
+
+- **Triggers:**
+  - `aspecto_tipo_relacion`, antes de guardar un aspecto, fija el tipo y la fecha de la relación.
+  - `aspecto_recalcula_riesgo`, después de guardar o borrar un aspecto, recalcula el riesgo anterior y el nuevo.
+  - `materializacion_recalcula_riesgo`, al registrar o borrar una materialización, recalcula el riesgo del aspecto.
+  - `riesgo_probabilidad_por_fuentes`, en cada guardado de un riesgo del borrador, aplica las reglas.
+- **`recalcular_riesgo(riesgo, motivo)`:** el borrador se calcula con los aspectos del borrador y la publicada con los aspectos publicados.
+  - Las materializaciones (hechos) se reflejan en ambos al momento.
+  - Una relación nueva del borrador llega a lo publicado con **Publicar Cambios**.
+- **Disminución diaria:** la tarea `actualizar-probabilidades` (`pg_cron`, 06:05 UTC = 00:05 del centro de México) aplica `probabilidad_riesgo` en borrador y publicada por igual. Es un ajuste automático, no editorial, así que no aparece como "cambio sin publicar".
+- **Historial:** cada subida y cada regreso queda en `historial_probabilidad` con su motivo, por ejemplo "Ocurrencia: materialización del aspecto ambiental N. 7 (06/10/2026)" o "Se borró la materialización del 25/11/2026 del aspecto ambiental N. 7".
+
+**Datos previos a la migración `20261126000000`:**
+
+- Las relaciones que ya habían marcado ocurrencia (constaba en el historial) quedaron como "Materializado", con esa fecha; las demás, como "Preventiva".
+- La probabilidad manual de cada riesgo se tomó de su valor anterior a la primera ocurrencia automática.
+
+**Datos previos a la migración `20261127010000`:** los riesgos que ya tenían ocurrencias quedaron con `acciones_cerradas` = su última ocurrencia, para conservar su probabilidad (siguen bajando como antes). Sus nuevas ocurrencias ya siguen la regla de acciones.
+
+### 8.6 Frecuencia de aspectos por materializaciones
+
+Se cuentan las materializaciones del aspecto en los **últimos 12 meses**:
+
+| Materializaciones en 12 meses | Frecuencia | Base |
+|---|---|---|
+| Ninguna, pero hubo antes | 1 · Esporádica | "menor a una vez por año" |
+| 1 a 3 | 2 · Ocasional | "entre 1 y 3 veces por año" |
+| 4 a 11 | 3 · Periódica | Corte propuesto (recurrente, menos que mensual) |
+| 12 o más | 4 · Continua | Corte propuesto (aprox. mensual o más) |
+| Nunca se ha materializado | La capturada a mano (`frecuencia_manual`) | No materializarse no significa que el evento no pueda ocurrir |
+
+**Cómo funciona (migración `20261125020000`):**
+
+1. Registrar o borrar una materialización dispara `recalcular_frecuencia(aspecto)`, que aplica `frecuencia_por_materializaciones()` en borrador y publicada por igual (ajuste automático, no editorial).
+2. Con materializaciones, F no se puede capturar a mano: un *trigger* en el borrador la reemplaza por la calculada. En la tabla aparece como "Automática · N en 12 meses".
+3. La tarea `actualizar-frecuencias` (`pg_cron`, diaria a las 06:10 UTC = 00:10 del centro de México) recalcula todos los aspectos con materializaciones, porque la ventana de 12 meses avanza y la F puede bajar sola.
+4. Al cambiar F cambia el valor F × S y, con él, la significancia.
+
+Los cortes 4–11 y 12+ no están definidos en `frecuencia_aia` y son una propuesta; se ajustan en la función `frecuencia_por_materializaciones()`.
+
 ---
+
+### 8.7 Acciones de riesgos: efectividad y pendientes
+
+Migración `20261127010000_acciones_riesgo`. Lo automático se aplica a borrador y publicada (como la probabilidad), salvo el cambio de folio hecho a mano en la fila, que llega a lo publicado con **Publicar Cambios**.
+
+| Evento | Efectividad | Pendiente para editores |
+|---|---|---|
+| Ocurrencia nueva y el riesgo **ya tenía folio** | No Efectivo | Sí |
+| Ocurrencia nueva y el riesgo **sin folio** (NA) | En Proceso | Sí |
+| "¿Se materializó?" en el riesgo **con un folio nuevo** | En Proceso (folio guardado) | No (y se resuelven los que hubiera) |
+| Se cambia el folio (fila o modal) | En Proceso | Se resuelven todos los del riesgo |
+| Se borra el origen de una ocurrencia (materialización o relación) | No se revierte | Se borra el suyo si no estaba resuelto |
+| "¿Cerrar acciones?" | No cambia | — |
+| La probabilidad automática baja de 5 (tarea diaria o recálculo) | Efectivo (solo en esa transición; las bajadas siguientes, 4 → 3…, no la tocan) | — |
+
+- **Ocurrencia nueva:** materialización directa, materialización de un aspecto relacionado (cualquier relación) o aspecto relacionado "porque ya se materializó". Una relación preventiva no es ocurrencia.
+- **Folio con valor:** no vacío y distinto de "NA" (`folio_valido`). Si la publicada todavía no tiene el folio (no se ha publicado), allí se evalúa con el suyo.
+- **"Efectivo" al bajar de 5** (migración `20261127020000`): en el borrador lo hace `riesgo_probabilidad_por_fuentes` (por ahí pasan la tarea diaria y todos los recálculos); en la publicada, `recalcular_riesgo` y `actualizar_probabilidades`. Con probabilidad manual (sin ocurrencias) nunca se cambia.
+- **Piezas:** `ocurrencia_acciones`, *triggers* `materializacion_riesgo_seguimiento`, `materializacion_seguimiento` (aspectos), `relacion_seguimiento` (aspectos) y `riesgo_folio_acciones` (cambio de folio); RPC `cerrar_acciones_riesgo` (solo editores; requiere folio y acciones abiertas).
+- **Orden de los triggers:** los "…seguimiento" deben ejecutarse después de los que recalculan la probabilidad (PostgreSQL los ordena por nombre); si no, el historial perdería el motivo de la ocurrencia.
+- **Frontend:** `FolioAcciones` (columna Folio), `PendientesRiesgo` (lista), `RecurrenciaRiesgo` (pide el folio), reglas en `src/utils/acciones.ts`. El módulo genérico admite `panel` (algo arriba de la tabla); con panel, la tabla se recarga después de guardar para que la lista se actualice.
 
 ## 9. Seguridad y control de acceso
 
@@ -531,6 +677,17 @@ Los tres colores con tono se validaron con el script de la guía de visualizaci�
 | `20261119020000_actividad_y_riesgo_en_aspectos` | `actividad_aia`→`actividad_aia_meps`; columnas `actividad_principal`, `actividad_sub`, `riesgo_id`. |
 | `20261119030000_aspectos_gestion_capital_humano` | Área GCH y columna `area` (borrador y publicada); quita la FK de proceso de aspectos. |
 | `20261119040000` … `20261119160000` | Catálogos de las demás áreas de aspectos (GC, EPC, PCP, CEPS, AF, MASH, DT, AP, CS, M, TI, SESG, GVC). |
+| `20261125000000_probabilidad_por_ocurrencia` | `fecha_ocurrencia` en riesgos (borrador y publicada); función `probabilidad_por_fecha`; *trigger* de ocurrencia al relacionar un aspecto; tabla y *trigger* `historial_probabilidad`; función `actualizar_probabilidades` y tarea diaria con `pg_cron`. |
+| `20261125010000_significancia_dos_niveles` | `evaluacion_aia` pasa de 4 niveles a 2: No significativo (1–8) y Significativo (9–16). |
+| `20261125020000_materializaciones_aspectos` | Tabla `materializaciones_aspecto`; `frecuencia_manual` en aspectos (borrador y publicada); F automática por materializaciones con *triggers* y tarea diaria `actualizar-frecuencias`. |
+| `20261125030000_materializacion_marca_riesgo` | Registrar una materialización marca como ocurrido el riesgo relacionado con el aspecto y recalcula su probabilidad (borrador y publicada). |
+| `20261126000000_ocurrencia_por_fuentes` | La ocurrencia del riesgo se calcula desde sus fuentes (relaciones "Materializado" y materializaciones) y es reversible; `probabilidad_manual`; `tipo_relacion` y `fecha_relacion` en aspectos; reemplaza los triggers de `20261125000000` y `20261125030000`. |
+| `20261126010000_aspectos_servicios_generales` | Área Servicios Generales: tabla `actividad_aia_sg` (vacía). |
+| `20261126020000_actividades_servicios_generales` | Actividades de Servicios Generales: "Servicios generales" con 2 subactividades (uso de sanitarios, uso de cocineta). |
+| `20261126030000_materializaciones_riesgo` | Tabla `materializaciones_riesgo` ("¿Se materializó?" en riesgos); se agrega como fuente de ocurrencia en `fecha_ocurrencia_fuentes()`; *trigger* que recalcula el riesgo al registrar o borrar. |
+| `20261127010000_acciones_riesgo` | Acciones de riesgos: `acciones_cerradas` (borrador y publicada), `folio` en `materializaciones_riesgo`, tabla `pendientes_riesgo`; probabilidad en 5 con acciones abiertas y baja desde el cierre (`probabilidad_riesgo`, reemplaza el cálculo de `riesgo_probabilidad_por_fuentes`, `recalcular_riesgo` y `actualizar_probabilidades`); efectividad y pendientes automáticos; RPC `cerrar_acciones_riesgo`. Requiere `20261126030000`. |
+| `20261127020000_efectividad_al_bajar` | Cuando la probabilidad automática baja de 5, la efectividad pasa a "Efectivo" (borrador y publicada). Redefine `riesgo_probabilidad_por_fuentes`, `recalcular_riesgo` y `actualizar_probabilidades`. Requiere `20261127010000`. |
+| `20261127000000_oportunidades_por_proceso` | Oportunidades por proceso: `proceso` pasa al nombre de la matriz de riesgos (p. ej. "Tecnologías de la Información (TI)" → "TI"); se elimina `riesgo_aspecto` y se agregan `riesgo_id` y `aspecto_id`; *trigger* `oportunidad_vigencia` (vigencia = incorporación + 1 año) y recálculo de las vigencias existentes. En borrador y publicada. |
 
 **Convenciones SQL:**
 
@@ -546,7 +703,7 @@ Los tres colores con tono se validaron con el script de la guía de visualizaci�
 |---|---|---|
 | `supabase/seed_riesgos_prueba.sql` | 5 riesgos por proceso, excepto Manufactura EPS (70 en total) | Folio `PRUEBA-<PROCESO>-0n` |
 | `supabase/seed_aspectos_prueba.sql` | 75 aspectos (5 por área); 30 con riesgo relacionado; 1 benéfico por área | Folio `PRUEBA-AIA-<AREA>-0n` |
-| `supabase/seed_oportunidades_prueba.sql` | 5 oportunidades, una por nivel de viabilidad; 2 sin folio, una por vencer y una vencida | Por el texto de la oportunidad (listado en el archivo) |
+| `supabase/seed_oportunidades_prueba.sql` | 5 oportunidades, una por nivel de viabilidad; 2 sin folio, una por vencer y una vencida (por eso esas dos tienen fecha de incorporación de 2025); sin riesgo ni aspecto relacionado. Requiere `20261127000000`. | Por el texto de la oportunidad (listado en el archivo) |
 
 - **Dónde se cargan:** en el **borrador**. Para verlos en modo lectura hay que publicarlos.
 - **Volver a ejecutarlos:** primero borran sus propios datos de prueba, así que no duplican.
@@ -583,6 +740,7 @@ En esta máquina, Node está en `%LOCALAPPDATA%\Programs\nodejs`. En terminales 
 - **Vercel** compila con `npm run build` y publica `dist/`.
 - **Rutas:** no se necesita configuración de rutas, porque la app no usa rutas de URL y el acceso de editores es por `#editar`.
 - **Orden de despliegue:** aplicar primero las migraciones en Supabase y después subir el código. El código nuevo puede depender de tablas o columnas nuevas.
+- **Tareas programadas:** dos tareas de `pg_cron`: `actualizar-probabilidades` (migración `20261125000000`, que también activa la extensión) y `actualizar-frecuencias` (migración `20261125020000`). Para revisar que exista: `select * from cron.job;`. Para ver sus ejecuciones: `select * from cron.job_run_details order by start_time desc limit 20;`.
 
 ---
 
@@ -608,6 +766,18 @@ En esta máquina, Node está en `%LOCALAPPDATA%\Programs\nodejs`. En terminales 
 
 **Cambiar columnas de una tabla de registros:** aplicar el mismo cambio, en el mismo orden, a la tabla `_publicados` (sección 10).
 
+**Revisar la frecuencia automática de un aspecto:**
+
+- Materializaciones: `select * from public.materializaciones_aspecto where aspecto_id = <N> order by fecha desc;`
+- Calculada vs. manual: `select id, frecuencia, frecuencia_manual, public.frecuencia_por_materializaciones(id) as calculada from public.aspectos_ambientales where id = <N>;`
+- Forzar el recálculo: `select public.actualizar_frecuencias();`
+
+**Revisar la probabilidad automática de un riesgo:**
+
+- Estado actual: `select id, probabilidad, fecha_ocurrencia, public.probabilidad_por_fecha(fecha_ocurrencia) as calculada from public.riesgos where fecha_ocurrencia is not null;`
+- Historial: `select * from public.historial_probabilidad where riesgo_id = <N> order by fecha desc;`
+- Forzar el recálculo sin esperar a la tarea diaria: `select public.actualizar_probabilidades();` (devuelve cuántos riesgos del borrador cambiaron).
+
 ---
 
 ## 15. Verificación y control de calidad
@@ -627,7 +797,9 @@ En esta máquina, Node está en `%LOCALAPPDATA%\Programs\nodejs`. En terminales 
 **Verificación contra la base:**
 
 - Las consultas de solo lectura con la clave pública confirman nombres exactos de procesos y catálogos antes de escribir migraciones y configuración.
-- Lo que requiere sesión de editor (escritura, publicación) no se prueba automáticamente porque necesita credenciales. Se verifica manualmente.
+- Lo que requiere sesión de editor (escritura, publicación) no se prueba contra Supabase porque necesita credenciales. Se verifica manualmente.
+
+**Lógica en SQL (triggers y funciones):** desde 2026-11-26 se prueba en **PGlite** (PostgreSQL real que corre dentro de Node, solo en la carpeta de pruebas; no forma parte de la app). Se ejecutan las migraciones reales del proyecto sobre tablas mínimas, con `auth.jwt()` y `es_editor()` simulados y sin las partes de `pg_cron`, y se comprueban escenarios completos. Por ejemplo, para la ocurrencia de riesgos: relación preventiva vs. materializada, materializaciones con fechas pasadas, borrado y regreso a la probabilidad manual, cálculo separado de lo publicado e historial con motivos.
 
 **Validación de colores:** las paletas de estado se validaron con el script de la guía de visualización (sección 8.4).
 
@@ -645,6 +817,21 @@ En esta máquina, Node está en `%LOCALAPPDATA%\Programs\nodejs`. En terminales 
 | 2026-11-12 | Color corporativo verde; modo lectura y acceso de editores (`#editar`, tabla `editores`, RLS); flujo de borrador y "Publicar Cambios". |
 | 2026-11-17 | Panel de Información Visual inicial (hecho con Copilot; luego reemplazado). |
 | 2026-11-19 | Aspectos e impactos clasificados (tipo automático, impactos filtrados); selector de Actividad/Evento con riesgo relacionado; 15 áreas de aspectos; nueva Información Visual de riesgos y de aspectos; Información Visual de oportunidades y menú Tabla / Información Visual; confirmaciones dentro de la app (sin `window.confirm`); carga diferida de paneles; datos de prueba de aspectos y oportunidades; este documento. |
+| 2026-11-25 | Probabilidad de riesgos por última ocurrencia: relacionar un aspecto ambiental con un riesgo lo marca como ocurrido hoy (probabilidad 5) y una tarea diaria la baja según el tiempo transcurrido; historial de cambios de probabilidad; aviso en el modal de Actividad/Evento; P "Automática" en la matriz de riesgos. |
+| 2026-11-25 | Información Visual de aspectos: se quitaron el mapa de calor F×S y la distribución por significancia por no aportar valor; la significancia sigue en los indicadores, en "Aspectos por área" y en la tabla de los más significativos. |
+| 2026-11-25 | Significancia de aspectos en solo dos niveles (No significativo / Significativo), en verde y rojo; el valor F × S se conserva para la prioridad. El nombre del nivel ahora se toma completo (lo que va antes de ":"). |
+| 2026-11-25 | Materializaciones de aspectos: "¿Se materializó?" bajo el N. con modal de registro, historial desplegable y F automática según las materializaciones de los últimos 12 meses; componente general `ValorAutomatico` para P y F automáticas. |
+| 2026-11-25 | La materialización de un aspecto también actualiza la probabilidad del riesgo relacionado (ocurrencia en la fecha de la materialización); aviso en el modal. |
+| 2026-11-26 | Ocurrencia de riesgos calculada desde sus fuentes y reversible: borrar una materialización o cambiar la relación regresa la probabilidad (a la manual si no quedan ocurrencias). Selector "¿Cómo se relaciona?" (preventiva / ya se materializó) al relacionar un riesgo; la preventiva no cambia la P. Se quitó "Hacer manual" de la P. Pruebas de SQL con PGlite. |
+| 2026-11-26 | El aviso "Relación preventiva: no cambia la probabilidad" ya no aparece cuando el aspecto se materializó. |
+| 2026-11-26 | Nueva área de aspectos "Servicios Generales" (proceso por interruptor; sin matriz de riesgos). Un área puede no tener matriz de riesgos (`procesoRiesgos: null`). |
+| 2026-11-26 | Actividades de Servicios Generales cargadas. |
+| 2026-11-26 | Columna "Recurrencia" en todas las matrices de riesgos: contador de ocurrencias (directas + aspectos relacionados) con "¿Se materializó?" y registro desplegable; las directas suben/recalculan la P. Componente común `RegistroMaterializaciones` para aspectos y riesgos. |
+| 2026-11-26 | Información Visual de riesgos: "Riesgos prioritarios" ahora son los 8 más recurrentes (columna Recurrencia en la tabla); si hay menos, solo se muestran los que tienen recurrencia. |
+| 2026-11-26 | Evaluación de Oportunidades por proceso: el botón "Tabla" se reemplazó por los 15 botones de la Matriz de Riesgos; Proceso fijo y antes de Enfoque; "Riesgo y/o Aspecto Relacionado" se elige en un modal (riesgos y aspectos del mismo proceso, sin modificarlos); Vigencia de OP automática (+1 año). Se actualizó `seed_oportunidades_prueba.sql`. Migración `20261127000000`, probada en PGlite. |
+| 2026-11-26 | Acciones en la matriz de riesgos: "Folio de Acciones" en "¿Se materializó?"; "¿Cerrar acciones?" en la columna Folio con confirmación; la probabilidad queda en 5 con acciones abiertas y baja desde el cierre validado; efectividad automática ("En Proceso" al cambiar el folio o con ocurrencias sin folio, "No Efectivo" si se vuelve a materializar con folio); lista de Pendientes para editores. Migración `20261127010000`, probada en PGlite. |
+| 2026-11-26 | Cuando la probabilidad automática baja de 5 a 4, la efectividad vuelve sola a "Efectivo". Migración `20261127020000`, probada en PGlite. |
+| 2026-11-26 | Información Visual de oportunidades filtrada por Proceso (antes por Enfoque); nueva tarjeta "Viabilidad por proceso"; "Viabilidad por enfoque" queda como gráfica informativa. |
 
 ---
 
@@ -652,12 +839,22 @@ En esta máquina, Node está en `%LOCALAPPDATA%\Programs\nodejs`. En terminales 
 
 | # | Observación | Riesgo / acción sugerida |
 |---|---|---|
-| 1 | La carpeta `supabase/` (migraciones y datos de prueba) está en `.gitignore` a petición del usuario, así que **las migraciones no están en el control de versiones**. | Para auditoría y recuperación, conviene versionarlas (al menos `supabase/migrations/`) o respaldarlas en otro lugar. Hoy solo existen en esta máquina. |
+| 1 | La carpeta `supabase/` (migraciones y datos de prueba) está en `.gitignore`, así que **las migraciones no están en el control de versiones**. | Para auditoría y recuperación, conviene versionarlas (al menos `supabase/migrations/`) o respaldarlas en otro lugar. Hoy solo existen en esta máquina. |
 | 2 | Hay **datos de prueba** cargados (riesgos con folio `PRUEBA-…`; aspectos y oportunidades si se ejecutaron sus archivos). | Borrarlos y publicar antes de usar el sistema con información real. |
 | 3 | Los procesos de riesgos se identifican por **nombre de texto** (por ejemplo "Cadena Suministro" sin "de"). | Si se renombra un proceso en `procesos_riesgos`, hay que actualizar `matricesRiesgos.ts` y `aspectos.tsx`; de lo contrario esa matriz deja de mostrar sus registros. |
-| 4 | Algunas tablas usan "riesgo" en singular (`actividad_riesgo_gvc`, `actividad_riesgo_ap`), tal como se pidió. | Inconsistencia solo de nombre; no afecta el funcionamiento. |
+| 4 | Algunas tablas usan "riesgo" en singular (`actividad_riesgo_gvc`, `actividad_riesgo_ap`). | Inconsistencia solo de nombre; no afecta el funcionamiento. |
 | 5 | La publicación es **global** (las tres tablas a la vez). | Si se requiere publicar por módulo o por proceso, hay que extender `publicar_cambios()`. |
 | 6 | El botón "Relacionar riesgo" ofrece riesgos del **borrador** al editor. Si se relaciona un riesgo que aún no se publica, el visitante ve su número con el aviso "no está disponible en esta vista" hasta publicar. | Comportamiento esperado; publicar resuelve. |
 | 7 | Los nombres de catálogos se cargaron tal como los entregó el área. Hay duplicados intencionales (la misma subactividad en dos principales) y algunas erratas conservadas a petición. | Revisar con el área responsable si se desea depurar. |
 | 8 | El `README.md` del proyecto es la plantilla de Vite y no describe el sistema. | Este documento lo sustituye como referencia. |
 | 9 | Existe una carpeta vacía `sistemadegestion/utils/` de una estructura anterior. | Puede eliminarse; no la usa el código. |
+| 10 | Las relaciones existentes antes de `20261126000000` quedaron como **preventivas**, salvo las que ya habían marcado ocurrencia (esas quedaron "Materializado"). Volver a ejecutar `seed_aspectos_prueba.sql` ya **no** sube la probabilidad de los riesgos: sus relaciones entran como preventivas. | Si alguna relación existente debe contar como ocurrencia, editarla y elegir "Porque ya se materializó". |
+| 11 | La lógica en SQL se prueba en PGlite (sección 15), pero no contra Supabase: `pg_cron`, permisos y RLS reales solo se pueden comprobar ahí. | Verificar en Supabase después de aplicar las migraciones (sección 14). |
+| 12 | Los cortes de frecuencia 4–11 (Periódica) y 12+ (Continua) son una propuesta: `frecuencia_aia` no da números para esos niveles. | Confirmarlos con el área; se cambian en `frecuencia_por_materializaciones()`. |
+| 13 | La lógica en SQL de materializaciones (triggers, recálculo, tarea diaria) no se probó automáticamente por la misma razón que el punto 11. | Verificar en Supabase con las consultas de la sección 14. |
+| 14 | Las materializaciones de un aspecto cuentan como ocurrencia de su riesgo **aunque la relación sea preventiva** (decisión tomada para respetar "si se registra que se materializó, que se actualice la probabilidad"). | Si solo deben contar las relaciones "Materializado", se cambia una condición en `fecha_ocurrencia_fuentes()`. |
+| 15 | Servicios Generales no tiene matriz de riesgos asociada. | Si debe relacionar riesgos, indicar de qué matriz y cambiar `procesoRiesgos` en `aspectos.tsx`. |
+| 16 | `20261127000000` elimina el texto libre `riesgo_aspecto` de las oportunidades (los 5 registros de prueba tenían textos como "Aspecto: Consumo de agua"). | Las relaciones se vuelven a hacer desde el modal. Si había datos reales en esa columna, respaldarlos antes de ejecutar la migración. |
+| 17 | Las oportunidades con un proceso sin equivalente en la matriz de riesgos (p. ej. "Gestión Estratégica", "Optimización y seguridad de los procesos") conservan su nombre y **no aparecen en ningún dashboard**. Hoy no hay ninguna (las 5 existentes sí tienen equivalente). | Si aparecen, cambiarles el proceso por SQL o agregar ese proceso a la matriz de riesgos. |
+| 18 | Al cerrar acciones la efectividad no cambia: pasa a "Efectivo" hasta que la probabilidad baja de 5 (un mes después del cierre). No se revierte la efectividad si se borra la ocurrencia que la cambió. | Revisar a mano si se borró una ocurrencia por error. |
+| 19 | Los riesgos con ocurrencias previas a `20261127010000` quedaron con sus acciones "cerradas" en la fecha de su última ocurrencia (para no subir su probabilidad de golpe). Al 26/11/2026, en lo publicado, son los riesgos 71, 83 y 84 (los tres con P = 5, así que no cambian hoy). | Si deben quedar abiertos, poner `acciones_cerradas = null` en esos riesgos (borrador y publicada) y recalcular. |

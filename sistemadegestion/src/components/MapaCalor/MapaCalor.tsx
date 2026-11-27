@@ -50,7 +50,7 @@ function MapaCalor({ ejeY, ejeX, nivel, conteo, singular, plural }: Props) {
             {columnas.map((x) => {
               const n = nivel(y.numero, x.numero)
               const total = conteo(y.numero, x.numero)
-              const nombreNivel = n?.descripcion.split(/[:-]/)[0] ?? 'Sin nivel'
+              const nombreNivel = n?.descripcion.split(':')[0] ?? 'Sin nivel'
               return (
                 <span
                   key={x.numero}

@@ -35,11 +35,19 @@ export const NUEVO = 'nuevo'
 // Fila en edición: el id de un registro, NUEVO para uno por crear, o null si no se edita nada
 export type Editando = number | typeof NUEVO | null
 
+// Lo que una celda de solo lectura puede necesitar además del registro y los catálogos
+export type ContextoFila = {
+  editable: boolean
+  // Vuelve a leer registros y catálogos (p. ej. después de una acción que cambia datos en la base)
+  recargar: () => void
+}
+
 // R: registro guardado · B: borrador del formulario (todo texto) · C: catálogos del módulo
 export type Columna<R, B, C> = {
   titulo: string
   className?: string
-  ver: (r: R, cat: C) => ReactNode
+  // ctx: si quien mira puede editar y cómo pedir que se recarguen los datos (para celdas con acciones propias)
+  ver: (r: R, cat: C, ctx: ContextoFila) => ReactNode
   editar: (b: B, cambiar: Cambiar<B>, cat: C) => ReactNode
 }
 
@@ -67,4 +75,6 @@ export type Modulo<R extends Registro, I, B, C> = {
   aDatos: (b: B) => I
   faltantes: (b: B) => string[]
   confirmarBorrado: (r: R) => string
+  // Opcional: algo que va arriba de la tabla (p. ej. los pendientes del editor en riesgos)
+  panel?: (cat: C, ctx: ContextoFila) => ReactNode
 }
