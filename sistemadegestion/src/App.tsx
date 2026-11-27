@@ -5,8 +5,22 @@ import Confirmacion from './components/Confirmacion/Confirmacion'
 import InicioSesion from './components/InicioSesion/InicioSesion'
 import PanelRegistros from './components/PanelRegistros/PanelRegistros'
 import { MATRICES_ASPECTOS, type MatrizAspectos } from './config/aspectos'
+import {
+  DOCUMENTOS,
+  DOCUMENTOS_PORTADA,
+  IDIOMAS,
+  NORMAS,
+  claveCertificado,
+  menuNorma,
+  type ClaveDocumento,
+  type Idioma,
+  type MenuNorma,
+  type Norma,
+} from './config/documentos'
 import { MATRICES_OPORTUNIDADES, type MatrizOportunidades } from './config/matricesOportunidades'
 import { MATRICES_RIESGOS, type MatrizRiesgos } from './config/matricesRiesgos'
+import { useDisposicion } from './hooks/useDisposicion'
+import type { Personalizacion } from './services/disposicion'
 import { usePublicacion } from './hooks/usePublicacion'
 import { useSesion } from './hooks/useSesion'
 import { cerrarSesion } from './services/sesion'
@@ -15,6 +29,7 @@ import { cerrarSesion } from './services/sesion'
 const InformacionRiesgos = lazy(() => import('./components/InformacionRiesgos/InformacionRiesgos'))
 const InformacionAspectos = lazy(() => import('./components/InformacionAspectos/InformacionAspectos'))
 const InformacionOportunidades = lazy(() => import('./components/InformacionOportunidades/InformacionOportunidades'))
+const DocumentoArchivo = lazy(() => import('./components/DocumentoArchivo/DocumentoArchivo'))
 
 // Menús: inicio → riesgos / oportunidades / ambiental (submenús, con Información Visual al final)
 type Vista =
@@ -28,10 +43,15 @@ type Vista =
   | MatrizRiesgos
   | MatrizAspectos
   | MatrizOportunidades
+  | ClaveDocumento
+  | 'certificados'
+  | MenuNorma
 
 const esMatrizRiesgos = (v: Vista): v is MatrizRiesgos => v in MATRICES_RIESGOS
 const esMatrizAspectos = (v: Vista): v is MatrizAspectos => v in MATRICES_ASPECTOS
 const esMatrizOportunidades = (v: Vista): v is MatrizOportunidades => v in MATRICES_OPORTUNIDADES
+const esDocumento = (v: Vista): v is ClaveDocumento => v in DOCUMENTOS
+const normaDeMenu = (v: Vista) => (Object.keys(NORMAS) as Norma[]).find((n) => menuNorma(n) === v)
 
 // Acceso discreto de editores: tusitio/#editar abre el formulario de inicio de sesión.
 // Con "#" funciona en cualquier hosting sin configurar redirecciones.
@@ -47,6 +67,7 @@ function App() {
   const ir = (v: Vista) => () => setVista(v)
   const { editor } = useSesion()
   const publicacion = usePublicacion(editor)
+  const disposicion = useDisposicion(editor)
   const [acceso, setAcceso] = useState(pideAcceso)
 
   // Con sesión, la barra fija del editor ocupa la esquina superior: las pantallas bajan para no quedar debajo
@@ -68,6 +89,23 @@ function App() {
 
   function pantalla() {
     const editable = editor !== null
+    // Orden, nombres, colores y título de un menú y, para editores, el "Modo editor"
+    const menu = (clave: string) => ({
+      orden: disposicion.orden(clave),
+      personalizacion: disposicion.personalizacion(clave),
+      editor: editable
+        ? {
+            onGuardarOrden: async (claves: string[] | null) => {
+              await disposicion.guardarOrden(clave, claves)
+              publicacion.revisar()
+            },
+            onGuardarElemento: async (elemento: string, p: Personalizacion, archivo: File | null) => {
+              await disposicion.guardarElemento(clave, elemento, p, archivo)
+              publicacion.revisar()
+            },
+          }
+        : undefined,
+    })
 
     if (esMatrizRiesgos(vista)) {
       const { titulo, modulo } = MATRICES_RIESGOS[vista]
@@ -97,6 +135,35 @@ function App() {
       )
     }
 
+    if (esDocumento(vista)) {
+      return (
+        <DocumentoArchivo
+          key={vista}
+          documento={DOCUMENTOS[vista]}
+          onVolver={ir(DOCUMENTOS[vista].menu)}
+          editable={editable}
+          onCambio={publicacion.revisar}
+        />
+      )
+    }
+
+    // Certificados → norma → idioma (Inglés / Español / Portugués) → su archivo
+    const norma = normaDeMenu(vista)
+    if (norma) {
+      return (
+        <Bienvenida
+          key={vista}
+          {...menu(vista)}
+          titulo={NORMAS[norma]}
+          onVolver={ir('certificados')}
+          opciones={(Object.keys(IDIOMAS) as Idioma[]).map((i) => ({
+            titulo: IDIOMAS[i],
+            onAbrir: ir(claveCertificado(norma, i)),
+          }))}
+        />
+      )
+    }
+
     if (esMatrizOportunidades(vista)) {
       const { titulo, modulo } = MATRICES_OPORTUNIDADES[vista]
       return (
@@ -112,11 +179,23 @@ function App() {
     }
 
     switch (vista) {
+      case 'certificados':
+        return (
+          <Bienvenida
+            key="certificados"
+            {...menu('certificados')}
+            titulo="Certificados"
+            onVolver={ir('inicio')}
+            opciones={(Object.keys(NORMAS) as Norma[]).map((n) => ({ titulo: NORMAS[n], onAbrir: ir(menuNorma(n)) }))}
+          />
+        )
       case 'informacion':
         return <InformacionRiesgos onVolver={ir('riesgos')} publicados={!editable} />
       case 'riesgos':
         return (
           <Bienvenida
+            key="riesgos"
+            {...menu('riesgos')}
             titulo="Matriz de Riesgos"
             onVolver={ir('inicio')}
             opciones={(Object.keys(MATRICES_RIESGOS) as MatrizRiesgos[]).map((v) => ({
@@ -129,6 +208,8 @@ function App() {
       case 'ambiental':
         return (
           <Bienvenida
+            key="ambiental"
+            {...menu('ambiental')}
             titulo="Matriz de Aspectos e Impactos Ambientales"
             onVolver={ir('inicio')}
             opciones={(Object.keys(MATRICES_ASPECTOS) as MatrizAspectos[]).map((v) => ({
@@ -143,6 +224,8 @@ function App() {
       case 'oportunidades_menu':
         return (
           <Bienvenida
+            key="oportunidades_menu"
+            {...menu('oportunidades_menu')}
             titulo="Evaluación de Oportunidades"
             onVolver={ir('inicio')}
             opciones={(Object.keys(MATRICES_OPORTUNIDADES) as MatrizOportunidades[]).map((v) => ({
@@ -157,11 +240,15 @@ function App() {
       default:
         return (
           <Bienvenida
+            key="inicio"
+            {...menu('inicio')}
             titulo="Sistema de Gestión Integral"
             opciones={[
               { titulo: 'Matriz de Riesgos', onAbrir: ir('riesgos') },
               { titulo: 'Evaluación de Oportunidades', onAbrir: ir('oportunidades_menu') },
               { titulo: 'Matriz de Aspectos e Impactos Ambientales', onAbrir: ir('ambiental') },
+              ...DOCUMENTOS_PORTADA.map((d) => ({ titulo: DOCUMENTOS[d].titulo, onAbrir: ir(d) })),
+              { titulo: 'Certificados', onAbrir: ir('certificados') },
             ]}
           />
         )

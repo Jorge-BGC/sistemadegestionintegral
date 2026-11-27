@@ -3,6 +3,7 @@ import type { FormEvent, ReactNode } from 'react'
 import Confirmacion from '../Confirmacion/Confirmacion'
 import Modal from '../Modal/Modal'
 import { formatoFecha } from '../../utils/fecha'
+import { usuarioDe } from '../../utils/usuario'
 import './RegistroMaterializaciones.css'
 
 export type ElementoRegistro = {
@@ -129,7 +130,7 @@ function RegistroMaterializaciones({
               <span className="materializacion-fecha">{formatoFecha(e.fecha)}</span>
               {e.origen && <span className="materializacion-origen">{e.origen}</span>}
               {e.nota && <span className="materializacion-nota">{e.nota}</span>}
-              {e.autor && <span className="materializacion-autor">{e.autor}</span>}
+              {e.autor && <span className="materializacion-autor">{usuarioDe(e.autor)}</span>}
               {editable && e.borrar && (
                 <button
                   type="button"

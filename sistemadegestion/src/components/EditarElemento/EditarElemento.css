@@ -1,0 +1,229 @@
+.editar-elemento {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* Vista previa: el botón (o el título) tal como se verá */
+.editar-elemento-vista {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 12px 22px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+.editar-elemento-etiqueta {
+  align-self: flex-start;
+  font-size: 12px;
+  color: var(--text);
+}
+
+.editar-elemento-boton {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: center;
+  pointer-events: none;
+}
+
+.editar-elemento-titulo {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-align: center;
+  color: var(--text-h);
+  overflow-wrap: anywhere;
+}
+
+.editar-elemento label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.editar-elemento input[type='text'] {
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text-h);
+  font: inherit;
+  font-weight: 400;
+}
+
+.editar-elemento input[type='text']:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.editar-elemento-enlace {
+  align-self: flex-start;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.editar-elemento-enlace:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.editar-elemento-colores {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.editar-elemento-colores legend {
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.editar-elemento-muestras {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.editar-elemento-muestra {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: 0 0 0 1px var(--border-strong);
+}
+
+/* El color original es el acento del tema (cambia con claro/oscuro) */
+.editar-elemento-muestra.original {
+  background: var(--accent);
+}
+
+.editar-elemento-muestra.elegida {
+  border-color: var(--bg);
+  box-shadow: 0 0 0 2px var(--text-h);
+}
+
+.editar-elemento-muestra:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.editar-elemento .editar-elemento-otro {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.editar-elemento-otro input {
+  width: 34px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+}
+
+.editar-elemento-error {
+  margin: 0;
+  font-size: 13px;
+  color: var(--estado-mal);
+}
+
+.editar-elemento footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.editar-elemento-cancelar,
+.editar-elemento-guardar {
+  padding: 8px 18px;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.editar-elemento-cancelar {
+  border: 1px solid var(--border-strong);
+  background: transparent;
+  color: var(--text-h);
+}
+
+.editar-elemento-cancelar:hover:not(:disabled) {
+  background: var(--group-bg);
+}
+
+.editar-elemento-guardar {
+  border: none;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.editar-elemento-guardar:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+/* Icono del botón */
+.editar-elemento-icono {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.editar-elemento-subtitulo {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.editar-elemento-icono-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.editar-elemento-icono-muestra {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 8px;
+  background: var(--bg);
+  font-size: 10px;
+  text-align: center;
+  color: var(--text);
+}
+
+.editar-elemento-icono-muestra img {
+  max-width: 32px;
+  max-height: 32px;
+  object-fit: contain;
+}
+
+.editar-elemento-icono small {
+  font-size: 12px;
+  color: var(--text);
+}

@@ -3,7 +3,7 @@
 > Documento de referencia para desarrollo, operación y auditoría.
 > Se actualiza con cada cambio del sistema (ver [Historial de cambios](#16-historial-de-cambios)).
 >
-> **Última actualización:** 2026-11-26
+> **Última actualización:** 2026-11-27
 
 ## Contenido
 
@@ -32,10 +32,12 @@
 Aplicación web para administrar las matrices del Sistema de Gestión Integral (SGI) de la planta:
 
 - **Matriz de Riesgos** por proceso.
-- **Evaluación de Oportunidades.**
+- **Evaluación de Oportunidades** por proceso.
 - **Matriz de Aspectos e Impactos Ambientales** por área.
+- **Política Integral** y **Misión, Visión y Valores:** el documento vigente de cada uno (imagen o PDF).
+- **Certificados:** ISO 14001 2015 e ISO 9001 2015, cada uno en Inglés, Español y Portugués (imagen o PDF).
 
-Cada módulo tiene una **tabla editable** (para editores autorizados) y un panel de **Información Visual** con indicadores y gráficas.
+Cada matriz tiene una **tabla editable** (para editores autorizados) y un panel de **Información Visual** con indicadores y gráficas.
 
 **Quién la usa:**
 
@@ -201,6 +203,18 @@ Configuración en `src/config/aspectos.tsx`. La columna Proceso se llena de tres
 
 ---
 
+### 2.5 Documentos: Política Integral, Misión, Visión y Valores y Certificados
+
+Botones **Política Integral**, **Misión, Visión y Valores** y **Certificados** en la portada. Todas las pantallas de documento funcionan igual: cada una muestra un solo archivo, una imagen (PNG, JPG, WEBP, GIF) o un PDF de hasta 20 MB.
+
+- **Certificados** abre un menú con **ISO 14001 2015** e **ISO 9001 2015**; cada norma abre otro con **Inglés**, **Español** y **Portugués**; cada idioma es una pantalla de documento (título "ISO 14001 2015 · Español"). "Volver" regresa al menú anterior.
+
+- **Modo lectura:** ve el archivo **publicado**. La imagen se muestra completa; el PDF, en un visor dentro de la página. Ambos con "Abrir en otra pestaña". Si no hay nada publicado: "La Política Integral todavía no se ha publicado."
+- **Editores:** botón **Agregar archivo** (o **Reemplazar archivo** si ya hay uno) y **Quitar** (con confirmación). Ven el archivo del borrador, quién lo subió y cuándo. El cambio llega al modo lectura con **Publicar Cambios**, como el resto del sistema.
+- **Validación:** el selector solo ofrece esos formatos; la app rechaza otros tipos o archivos de más de 20 MB con un mensaje, y el bucket de Storage vuelve a validar tipo y tamaño.
+- **Piezas:** un solo componente, `DocumentoArchivo`, y un servicio, `src/services/documentos.ts`, para todos. Cada documento se define en `src/config/documentos.ts` (título, tabla, bucket, a qué menú regresa y, si la tabla guarda varios, su `fila`). Normas e idiomas de los certificados: `NORMAS` e `IDIOMAS` en ese mismo archivo. Migraciones `20261128000000_politica_integral` y `20261128010000_mision_vision_valores` (sección 7.3).
+- **Agregar otro documento igual:** una entrada en `src/config/documentos.ts` y una migración como `20261128010000` (tablas, bucket, políticas y agregar la tabla a `publicar_cambios()` y `hay_cambios_sin_publicar()`).
+
 ## 3. Tecnologías utilizadas
 
 | Herramienta | Versión | Para qué se usa |
@@ -321,11 +335,11 @@ sistemadegestion/
    ├─ index.css               Tema, colores y estilos globales
    ├─ assets/logo.png         Logo / ícono de pestaña
    ├─ components/             Un componente por carpeta (.tsx + .css)
-   ├─ config/                 campos, riesgos, matricesRiesgos, oportunidades, matricesOportunidades, aspectos
+   ├─ config/                 campos, riesgos, matricesRiesgos, oportunidades, matricesOportunidades, aspectos, documentos
    ├─ hooks/                  useRegistros, useSesion, usePublicacion
-   ├─ services/               supabase, registros, catalogos, riesgos, oportunidades, aspectos, sesion, publicacion
+   ├─ services/               supabase, registros, catalogos, riesgos, oportunidades, aspectos, documentos, sesion, publicacion
    ├─ types/                  registros, riesgos, oportunidades, aspectos, graficas
-   └─ utils/                  nivel, lista, fecha, borrador*, graficas, resumen*, relaciones
+   └─ utils/                  nivel, lista, fecha, borrador*, graficas, resumen*, relaciones, acciones, usuario, color
 ```
 
 ---
@@ -340,12 +354,26 @@ Sistema de Gestión Integral (portada)
 ├─ Evaluación de Oportunidades
 │  ├─ 15 botones, uno por proceso (los mismos de la Matriz de Riesgos) → dashboard de ese proceso
 │  └─ ── Información Visual
-└─ Matriz de Aspectos e Impactos Ambientales
-   ├─ 15 botones, uno por área → dashboard de esa área
-   └─ ── Información Visual
+├─ Matriz de Aspectos e Impactos Ambientales
+│  ├─ 16 botones, uno por área → dashboard de esa área
+│  └─ ── Información Visual
+├─ Política Integral → imagen o PDF (editores: agregar / reemplazar / quitar)
+├─ Misión, Visión y Valores → imagen o PDF (igual)
+└─ Certificados
+   ├─ ISO 14001 2015 → Inglés / Español / Portugués → imagen o PDF (igual)
+   └─ ISO 9001 2015  → Inglés / Español / Portugués → imagen o PDF (igual)
 ```
 
 - **Navegación interna:** se hace con el estado de React (`App.tsx`), no con rutas de URL.
+- **"Modo editor" de los menús (solo editores):** en cada menú (portada y submenús) aparece abajo a la derecha el botón **Modo editor**. Al activarlo:
+  - los botones principales se pueden **arrastrar** (o mover con las flechas del teclado) para cambiar su orden; se guarda con **Guardar orden** o se descarta con **Cancelar**;
+  - cada botón (también Información Visual) y el **título** del menú muestran un **lápiz**. Abre un modal con **vista previa** para cambiar el nombre y, en botones, el color (verde original, 6 colores sugeridos u otro cualquiera; el texto del botón se pone blanco o negro según el color para que se lea) y un **icono** pequeño opcional a la izquierda del nombre (**Cargar icono** / **Cambiar icono** / **Quitar icono**; PNG, JPG, WEBP, GIF o SVG de hasta 1 MB, se muestra a 20 px). Se guarda o cancela en el modal; el icono se sube al guardar;
+  - mientras dura, "Volver" se deshabilita y los botones no abren nada.
+- **Sin cambios no hay nada que publicar:** guardar el mismo orden, o abrir el lápiz y guardar sin cambiar nada, **no escribe nada**. Si algo vuelve a su valor original (orden, nombre o color), se borra su registro. Las tablas no guardan quién ni cuándo, porque eso hacía que borrador y publicado difirieran sin cambios reales.
+- **Identidad de los botones:** el orden y la personalización se guardan con el **nombre original** del botón (el del código), así que renombrar un botón no le hace perder su lugar. Renombrar un botón solo cambia el texto del menú; el título de la pantalla a la que lleva no cambia.
+- **Publicación:** todo pasa por el borrador: el editor lo ve al guardar y los visitantes al **Publicar Cambios**. Un botón que no esté en el orden guardado (p. ej. uno nuevo) aparece al final.
+- **Iconos:** se guardan en el bucket `iconos-menus` con nombre aleatorio. Al cambiarlo o quitarlo, el anterior se borra del bucket si lo publicado no lo usa (si lo usa, se queda hasta que se publique y deja de usarse; no se borra solo después).
+- **Piezas:** `Bienvenida` (modo editor), `EditarElemento` (modal con vista previa), `useDisposicion`, `src/services/disposicion.ts`, `src/utils/color.ts`; migraciones `20261128030000` y `20261128040000`.
 - **Botón "atrás":** vuelve al menú anterior y se deshabilita mientras hay una fila en edición.
 - **Acceso de editores:** el único fragmento de URL que se usa es `#editar`, que abre el formulario de inicio de sesión.
 
@@ -444,6 +472,23 @@ Todas las tablas están en el esquema `public` de Supabase.
 **Convención:** en las escalas, `valor` empieza con el número del nivel (por ejemplo "3: Moderada"). La app extrae ese número para calcular.
 
 ---
+
+### 7.3 Documentos y archivos (Storage)
+
+| Borrador (solo editores) | Publicada (lectura pública) | Bucket | Contenido |
+|---|---|---|---|
+| `politica_integral` | `politica_integral_publicados` | `politica-integral` | Política Integral |
+| `mision_vision_valores` | `mision_vision_valores_publicados` | `mision-vision-valores` | Misión, Visión y Valores |
+| `certificados` | `certificados_publicados` | `certificados` | Los 6 certificados |
+
+- **Una sola fila** (`id = 1`) por tabla, con el archivo vigente; salvo `certificados`, que tiene una fila por certificado con llave `clave` = `<norma>_<idioma>` (`iso14001_en`, `iso14001_es`, `iso14001_pt`, `iso9001_en`, `iso9001_es`, `iso9001_pt`; la base solo acepta esas 6).
+- **Columnas:** `id` (siempre 1) o `clave` (certificados), `ruta` (dentro del bucket), `nombre` (nombre original), `tipo` (MIME), `subido_por` y `subido` (los pone en cada cambio la función `politica_integral_autor()`, usada por los *triggers* de las tres tablas).
+- **Buckets** (Supabase Storage): **públicos** (se sirven por URL), límite 20 MB, tipos `application/pdf`, `image/png`, `image/jpeg`, `image/webp`, `image/gif`. Subir y borrar: solo editores (políticas "politica subir/borrar", "mision subir/borrar" y "certificados subir/borrar" en `storage.objects`).
+- **Disposición de menús** (`disposicion_menus` / `disposicion_menus_publicados`): una fila por menú cuyo orden difiere del original (`menu` = `inicio`, `riesgos`, `ambiental`, `oportunidades_menu`, `certificados`, `certificados_iso14001`, `certificados_iso9001`) con `orden` (nombres originales de los botones). Solo editores escriben el borrador.
+- **Personalización de menús** (`personalizacion_menus` / `_publicados`): una fila por elemento cambiado, llave (`menu`, `elemento`); `elemento` = nombre original del botón o `#titulo`; `texto` (null = original), `color` (`#rrggbb`, null = verde corporativo) e `icono` (ruta en el bucket `iconos-menus`, null = sin icono). La base exige que haya texto, color o icono y que el color tenga ese formato.
+- **Bucket `iconos-menus`:** público, solo imágenes (PNG, JPG, WEBP, GIF, SVG), hasta 1 MB; subir y borrar solo editores (políticas "iconos subir" y "iconos borrar").
+- **Nombres de archivo:** `aaaa-mm-dd-<uuid>.<extensión>`; nunca se sobrescribe un archivo.
+- **Limpieza:** al reemplazar o quitar, la app borra del bucket el archivo anterior del borrador **si no es el publicado**. El archivo publicado anterior queda en el bucket después de publicar uno nuevo (ver sección 17).
 
 ## 8. Reglas de cálculo y colores
 
@@ -623,6 +668,7 @@ Migración `20261127010000_acciones_riesgo`. Lo automático se aplica a borrador
   - `security definer` con `search_path` vacío.
   - Devuelve si el correo del token (`auth.jwt() ->> 'email'`) está en `editores`.
 - **Políticas:** `crear/editar/borrar <tabla>` para `authenticated` con `(select public.es_editor())`. Lectura del borrador: solo editores. Lectura de publicados: todos.
+- **Storage:** en los buckets `politica-integral`, `mision-vision-valores`, `certificados` e `iconos-menus` solo los editores suben y borran; leer es público por URL (sección 7.3).
 - **Inicio de sesión:**
   - Con correo y contraseña (`signInWithPassword`) desde el formulario que abre `sitio/#editar`. El fragmento `#` no llega al servidor, así que funciona en cualquier hosting sin configuración.
   - La sesión la guarda Supabase en el navegador.
@@ -646,7 +692,7 @@ Migración `20261127010000_acciones_riesgo`. Lo automático se aplica a borrador
    - Si no las hay, dice "Todo publicado" y queda deshabilitado.
 3. **Confirmación:** el botón abre un modal propio de la app.
 4. **Publicación:** al aceptar se ejecuta `publicar_cambios()` (`security definer`, verifica `es_editor()`). Para cada tabla de registros, borra el contenido de la publicada y copia el borrador completo: `delete … where true` y luego `insert … select *`.
-5. **Alcance:** se publica **todo a la vez**: riesgos, oportunidades y aspectos.
+5. **Alcance:** se publica **todo a la vez**: riesgos, oportunidades, aspectos, la Política Integral (desde `20261128000000`), Misión, Visión y Valores (desde `20261128010000`), los Certificados (desde `20261128020000`), el orden de los menús (desde `20261128030000`) y sus nombres, colores y títulos (desde `20261128040000`).
 
 **Requisito estructural:** como la copia usa `select *`, el borrador y su publicada deben tener las mismas columnas en el mismo orden. Las migraciones que cambian columnas aplican el mismo cambio a ambas tablas.
 
@@ -686,6 +732,12 @@ Migración `20261127010000_acciones_riesgo`. Lo automático se aplica a borrador
 | `20261126020000_actividades_servicios_generales` | Actividades de Servicios Generales: "Servicios generales" con 2 subactividades (uso de sanitarios, uso de cocineta). |
 | `20261126030000_materializaciones_riesgo` | Tabla `materializaciones_riesgo` ("¿Se materializó?" en riesgos); se agrega como fuente de ocurrencia en `fecha_ocurrencia_fuentes()`; *trigger* que recalcula el riesgo al registrar o borrar. |
 | `20261127010000_acciones_riesgo` | Acciones de riesgos: `acciones_cerradas` (borrador y publicada), `folio` en `materializaciones_riesgo`, tabla `pendientes_riesgo`; probabilidad en 5 con acciones abiertas y baja desde el cierre (`probabilidad_riesgo`, reemplaza el cálculo de `riesgo_probabilidad_por_fuentes`, `recalcular_riesgo` y `actualizar_probabilidades`); efectividad y pendientes automáticos; RPC `cerrar_acciones_riesgo`. Requiere `20261126030000`. |
+| `20261128050000_iconos_menus` | Icono de los botones: columna `icono` en `personalizacion_menus` (y _publicados), la regla "texto, color o icono" y el bucket `iconos-menus` con sus políticas. Requiere `20261128040000`. |
+| `20261128040000_personalizacion_menus` | "Modo editor": quita `actualizado_por` y `actualizado` de `disposicion_menus` (y _publicados) y su *trigger* (activaban "Publicar cambios" sin cambios reales); tabla `personalizacion_menus` (y _publicados) para nombre y color de botones y texto de títulos; agregada a la publicación. Requiere `20261128030000`. |
+| `20261128030000_disposicion_menus` | Orden de los botones de cada menú ("Editar disposición"): tablas `disposicion_menus` y `_publicados`, *trigger* de autor; agregada a la publicación. Requiere `20261128020000`. |
+| `20261128020000_certificados` | Certificados (ISO 14001 2015 e ISO 9001 2015 × Inglés, Español, Portugués): tablas `certificados` y `_publicados` (una fila por certificado, llave `clave`), bucket `certificados` con sus políticas y *trigger* de autor; agregada a la publicación. Requiere `20261128010000`. |
+| `20261128010000_mision_vision_valores` | Misión, Visión y Valores: tablas `mision_vision_valores` y `_publicados`, bucket `mision-vision-valores` con sus políticas y *trigger* de autor; `publicar_cambios()` y `hay_cambios_sin_publicar()` la incluyen. Requiere `20261128000000`. |
+| `20261128000000_politica_integral` | Política Integral: tablas `politica_integral` y `politica_integral_publicados`, bucket `politica-integral` con sus políticas, *trigger* de autor; `publicar_cambios()` y `hay_cambios_sin_publicar()` la incluyen. |
 | `20261127020000_efectividad_al_bajar` | Cuando la probabilidad automática baja de 5, la efectividad pasa a "Efectivo" (borrador y publicada). Redefine `riesgo_probabilidad_por_fuentes`, `recalcular_riesgo` y `actualizar_probabilidades`. Requiere `20261127010000`. |
 | `20261127000000_oportunidades_por_proceso` | Oportunidades por proceso: `proceso` pasa al nombre de la matriz de riesgos (p. ej. "Tecnologías de la Información (TI)" → "TI"); se elimina `riesgo_aspecto` y se agregan `riesgo_id` y `aspecto_id`; *trigger* `oportunidad_vigencia` (vigencia = incorporación + 1 año) y recálculo de las vigencias existentes. En borrador y publicada. |
 
@@ -830,6 +882,13 @@ En esta máquina, Node está en `%LOCALAPPDATA%\Programs\nodejs`. En terminales 
 | 2026-11-26 | Información Visual de riesgos: "Riesgos prioritarios" ahora son los 8 más recurrentes (columna Recurrencia en la tabla); si hay menos, solo se muestran los que tienen recurrencia. |
 | 2026-11-26 | Evaluación de Oportunidades por proceso: el botón "Tabla" se reemplazó por los 15 botones de la Matriz de Riesgos; Proceso fijo y antes de Enfoque; "Riesgo y/o Aspecto Relacionado" se elige en un modal (riesgos y aspectos del mismo proceso, sin modificarlos); Vigencia de OP automática (+1 año). Se actualizó `seed_oportunidades_prueba.sql`. Migración `20261127000000`, probada en PGlite. |
 | 2026-11-26 | Acciones en la matriz de riesgos: "Folio de Acciones" en "¿Se materializó?"; "¿Cerrar acciones?" en la columna Folio con confirmación; la probabilidad queda en 5 con acciones abiertas y baja desde el cierre validado; efectividad automática ("En Proceso" al cambiar el folio o con ocurrencias sin folio, "No Efectivo" si se vuelve a materializar con folio); lista de Pendientes para editores. Migración `20261127010000`, probada en PGlite. |
+| 2026-11-27 | Modo editor: al editar un botón se le puede cargar un icono pequeño a la izquierda del nombre (con vista previa; se publica con "Publicar Cambios"). Migración `20261128050000`, probada en PGlite. |
+| 2026-11-27 | "Editar disposición" pasa a ser **"Modo editor"**: además de ordenar, un lápiz en cada botón y en el título abre un modal con vista previa para cambiar nombre y color (títulos: solo texto). Corregido: guardar sin cambios activaba "Publicar cambios" (ahora no se escribe nada si no cambió; lo que vuelve al original se borra; sin columnas de auditoría en estas tablas). Migración `20261128040000`, probada en PGlite. |
+| 2026-11-27 | "Editar disposición" (solo editores, abajo a la derecha de cada menú): arrastrar los botones para elegir su orden; se publica con "Publicar Cambios". Migración `20261128030000`, probada en PGlite. |
+| 2026-11-27 | Botón "Certificados" en la portada: ISO 14001 2015 e ISO 9001 2015, cada uno en Inglés, Español y Portugués, con su archivo (como la Política Integral). Una sola tabla y un solo bucket para los 6; el servicio de documentos admite tablas con varias filas (`fila`). Migración `20261128020000`, probada en PGlite. |
+| 2026-11-27 | Botón "Misión, Visión y Valores" en la portada, igual que la Política Integral. Las dos pantallas usan un solo componente (`DocumentoArchivo`, antes `PoliticaIntegral`) y un solo servicio (`documentos.ts`, antes `politica.ts`). Migración `20261128010000`, probada en PGlite. |
+| 2026-11-27 | Los correos se muestran solo como usuario (lo que va antes de "@"): barra del editor, "Subido por" de la Política Integral y quién registró cada materialización (`usuarioDe` en `src/utils/usuario.ts`). En la base se sigue guardando el correo completo (auditoría). |
+| 2026-11-27 | Botón "Política Integral" en la portada: los editores suben una imagen o PDF (Supabase Storage) y el modo lectura lo ve al publicar. Migración `20261128000000`, probada en PGlite (con Storage simulado). |
 | 2026-11-26 | Cuando la probabilidad automática baja de 5 a 4, la efectividad vuelve sola a "Efectivo". Migración `20261127020000`, probada en PGlite. |
 | 2026-11-26 | Información Visual de oportunidades filtrada por Proceso (antes por Enfoque); nueva tarjeta "Viabilidad por proceso"; "Viabilidad por enfoque" queda como gráfica informativa. |
 
@@ -858,3 +917,9 @@ En esta máquina, Node está en `%LOCALAPPDATA%\Programs\nodejs`. En terminales 
 | 17 | Las oportunidades con un proceso sin equivalente en la matriz de riesgos (p. ej. "Gestión Estratégica", "Optimización y seguridad de los procesos") conservan su nombre y **no aparecen en ningún dashboard**. Hoy no hay ninguna (las 5 existentes sí tienen equivalente). | Si aparecen, cambiarles el proceso por SQL o agregar ese proceso a la matriz de riesgos. |
 | 18 | Al cerrar acciones la efectividad no cambia: pasa a "Efectivo" hasta que la probabilidad baja de 5 (un mes después del cierre). No se revierte la efectividad si se borra la ocurrencia que la cambió. | Revisar a mano si se borró una ocurrencia por error. |
 | 19 | Los riesgos con ocurrencias previas a `20261127010000` quedaron con sus acciones "cerradas" en la fecha de su última ocurrencia (para no subir su probabilidad de golpe). Al 26/11/2026, en lo publicado, son los riesgos 71, 83 y 84 (los tres con P = 5, así que no cambian hoy). | Si deben quedar abiertos, poner `acciones_cerradas = null` en esos riesgos (borrador y publicada) y recalcular. |
+| 20 | Los buckets de documentos son **públicos**: un archivo del borrador se puede abrir si alguien conoce su URL (lleva un identificador aleatorio y la app no la muestra al modo lectura). | Si el borrador debe ser estrictamente privado, cambiar a bucket privado con URLs firmadas. |
+| 21 | Al publicar un archivo nuevo (en cualquiera de los documentos), el publicado anterior queda en el bucket (no se borra solo). | Borrarlo a mano desde Storage si se quiere ahorrar espacio. |
+| 22 | La lógica de Storage (bucket y políticas) no se pudo probar fuera de Supabase: en PGlite se simuló el esquema `storage`. | Después de ejecutar la migración, subir un archivo de prueba y publicarlo. |
+| 23 | El orden y la personalización de los menús se guardan por el **nombre original** del botón en el código. Renombrarlo desde el Modo editor no afecta, pero si se cambia el nombre **en el código**, el botón pierde su lugar, nombre y color hasta que se vuelvan a ajustar. | Volver a usar el Modo editor después de un cambio así en el código. |
+| 24 | Las tablas de los menús no guardan quién hizo cada cambio ni cuándo (se quitaron para que "Publicar cambios" no se active sin cambios reales). | Si se necesita esa auditoría, agregar una tabla de historial aparte que no participe en la comparación. |
+| 25 | Un icono que estaba publicado y se reemplaza queda en el bucket `iconos-menus` después de publicar el nuevo (igual que los documentos). | Borrarlo a mano desde Storage si se quiere ahorrar espacio. |

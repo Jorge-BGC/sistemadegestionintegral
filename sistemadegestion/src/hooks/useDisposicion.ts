@@ -1,0 +1,53 @@
+import { useCallback, useEffect, useState } from 'react'
+import { guardarOrden, guardarPersonalizacion, leerMenus } from '../services/disposicion'
+import type { DatosMenus, Personalizacion } from '../services/disposicion'
+
+const VACIO: DatosMenus = { ordenes: new Map(), personalizacion: new Map() }
+
+// Orden, nombres, colores y títulos de los menús ("Modo editor"). El editor ve su borrador; el modo
+// lectura, lo publicado. Si las tablas aún no existen (migración sin ejecutar), todo queda como el original.
+export function useDisposicion(editor: string | null) {
+  const [datos, setDatos] = useState<DatosMenus>(VACIO)
+
+  useEffect(() => {
+    let vigente = true
+    leerMenus(editor === null)
+      .then((d) => vigente && setDatos(d))
+      .catch(() => vigente && setDatos(VACIO))
+    return () => {
+      vigente = false
+    }
+  }, [editor])
+
+  const orden = useCallback((menu: string) => datos.ordenes.get(menu), [datos])
+  const personalizacion = useCallback((menu: string) => datos.personalizacion.get(menu), [datos])
+
+  const guardarOrdenMenu = useCallback(async (menu: string, nuevo: string[] | null) => {
+    await guardarOrden(menu, nuevo)
+    setDatos((d) => {
+      const ordenes = new Map(d.ordenes)
+      if (nuevo) ordenes.set(menu, nuevo)
+      else ordenes.delete(menu)
+      return { ...d, ordenes }
+    })
+  }, [])
+
+  // archivo: icono nuevo por subir (null = se queda el de p.icono)
+  const guardarElemento = useCallback(
+    async (menu: string, elemento: string, p: Personalizacion, archivo: File | null) => {
+      const anterior = datos.personalizacion.get(menu)?.get(elemento)?.icono ?? null
+      const guardado = await guardarPersonalizacion(menu, elemento, p, archivo, anterior)
+      setDatos((d) => {
+        const personalizacion = new Map(d.personalizacion)
+        const delMenu = new Map(personalizacion.get(menu))
+        if (guardado.texto === null && guardado.color === null && guardado.icono === null) delMenu.delete(elemento)
+        else delMenu.set(elemento, guardado)
+        personalizacion.set(menu, delMenu)
+        return { ...d, personalizacion }
+      })
+    },
+    [datos],
+  )
+
+  return { orden, personalizacion, guardarOrden: guardarOrdenMenu, guardarElemento }
+}

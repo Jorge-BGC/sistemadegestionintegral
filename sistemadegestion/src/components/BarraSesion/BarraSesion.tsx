@@ -1,3 +1,4 @@
+import { usuarioDe } from '../../utils/usuario'
 import './BarraSesion.css'
 
 type Props = {
@@ -12,11 +13,13 @@ type Props = {
 
 // Barra fija en la esquina: solo la ven los editores con sesión iniciada
 function BarraSesion({ editor, pendiente, publicando, error, onPublicar, onCerrarSesion }: Props) {
+  const usuario = usuarioDe(editor)
   return (
     <div className="barra-sesion-contenedor">
       <div className="barra-sesion">
-        <span className="barra-sesion-correo" title={editor}>
-          Editando como {editor}
+        {/* Solo el usuario: lo que va antes de "@" (el dominio no se muestra) */}
+        <span className="barra-sesion-correo" title={usuario}>
+          Editando como {usuario}
         </span>
         <button
           type="button"
