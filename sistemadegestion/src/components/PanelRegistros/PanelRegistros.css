@@ -1,4 +1,6 @@
 .dashboard {
   padding: 32px;
+  /* Espacio para que "Volver al comienzo" (fijo abajo a la derecha) no tape la última fila */
+  padding-bottom: 96px;
   text-align: left;
 }

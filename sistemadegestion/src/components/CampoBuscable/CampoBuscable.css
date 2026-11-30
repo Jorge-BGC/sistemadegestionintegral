@@ -1,0 +1,131 @@
+.campo-buscable {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+}
+
+.campo-buscable-texto {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 6px 34px 6px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text-h);
+  font: inherit;
+  text-overflow: ellipsis;
+}
+
+.campo-buscable-texto:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.campo-buscable-texto::placeholder {
+  color: var(--text);
+  opacity: 0.8;
+}
+
+.campo-buscable.deshabilitado {
+  opacity: 0.6;
+}
+
+.campo-buscable.deshabilitado .campo-buscable-texto {
+  cursor: not-allowed;
+}
+
+/* Flecha: abre la lista completa. Verde (como los demás botones de acción de la tabla) para que se vea
+   que se puede pulsar */
+.campo-buscable-flecha {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.campo-buscable-flecha:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.campo-buscable-flecha:disabled {
+  cursor: not-allowed;
+}
+
+.campo-buscable-flecha svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Lista en la capa superior (popover): por encima de la tabla y de los modales */
+.campo-buscable-lista {
+  position: fixed;
+  inset: auto;
+  max-width: min(520px, calc(100vw - 24px));
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text-h);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
+  list-style: none;
+  text-align: left;
+  scrollbar-width: thin;
+}
+
+.campo-buscable-opcion {
+  padding: 7px 10px;
+  border-radius: 5px;
+  font-size: 14px;
+  line-height: 1.35;
+  cursor: pointer;
+}
+
+.campo-buscable-opcion[data-activa='true'] {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.campo-buscable-opcion[aria-selected='true'] {
+  font-weight: 650;
+}
+
+.campo-buscable-grupo {
+  padding: 8px 10px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.campo-buscable-sin {
+  padding: 8px 10px;
+  font-size: 13px;
+  font-style: italic;
+  color: var(--text);
+}

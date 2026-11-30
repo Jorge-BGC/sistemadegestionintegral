@@ -1,6 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import Confirmacion from '../Confirmacion/Confirmacion'
+import Icono from '../Icono/Icono'
 import Modal from '../Modal/Modal'
 import { formatoFecha } from '../../utils/fecha'
 import { usuarioDe } from '../../utils/usuario'
@@ -20,6 +22,8 @@ export type ElementoRegistro = {
 type Props = {
   // Arriba de la pregunta: el número del registro, el contador de recurrencia…
   encabezado?: ReactNode
+  // Título del modal con la lista: "Materializaciones del riesgo N. 83"
+  tituloLista: string
   elementos: ElementoRegistro[] // los más recientes primero
   // Solo los editores registran o borran; todos ven el registro
   editable: boolean
@@ -39,9 +43,13 @@ function hoy() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-// "¿Se materializó?" con su casilla, el modal para registrarlo y el registro desplegable
+// Segundos que se ve el aviso "Se registró…"
+const DURACION_AVISO = 4000
+
+// "¿Se materializó?" con su casilla, el modal para registrarlo y "N veces", que abre la lista en un modal
 function RegistroMaterializaciones({
   encabezado,
+  tituloLista,
   elementos,
   editable,
   explicacion,
@@ -51,7 +59,10 @@ function RegistroMaterializaciones({
   onCambio,
 }: Props) {
   const [registrando, setRegistrando] = useState(false)
-  const [desplegado, setDesplegado] = useState(false)
+  // Modal con la lista de materializaciones
+  const [listaAbierta, setListaAbierta] = useState(false)
+  // Aviso breve tras registrar (no abre la lista, para no estorbar)
+  const [aviso, setAviso] = useState<string | null>(null)
   const [porBorrar, setPorBorrar] = useState<ElementoRegistro | null>(null)
   const [fecha, setFecha] = useState(hoy)
   const [nota, setNota] = useState('')
@@ -59,6 +70,12 @@ function RegistroMaterializaciones({
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const n = elementos.length
+
+  useEffect(() => {
+    if (!aviso) return
+    const t = setTimeout(() => setAviso(null), DURACION_AVISO)
+    return () => clearTimeout(t)
+  }, [aviso])
 
   function abrir() {
     setFecha(hoy())
@@ -75,7 +92,7 @@ function RegistroMaterializaciones({
     try {
       await onRegistrar(fecha, nota, folio)
       setRegistrando(false)
-      setDesplegado(true)
+      setAviso(`Se registró la materialización del ${formatoFecha(fecha)}.`)
       onCambio()
     } catch (err) {
       setError((err as Error).message)
@@ -104,7 +121,7 @@ function RegistroMaterializaciones({
         <label className="materializacion-pregunta">
           ¿Se materializó?
           {/* Marcada solo mientras se confirma; al registrar (o cancelar) vuelve a quedar vacía,
-              para que se vea que se puede usar otra vez. El historial está en "▸ N veces". */}
+              para que se vea que se puede usar otra vez. El historial está en "N veces". */}
           <input type="checkbox" checked={registrando} onChange={abrir} />
         </label>
       )}
@@ -113,41 +130,54 @@ function RegistroMaterializaciones({
         <button
           type="button"
           className="materializacion-desplegar"
-          aria-expanded={desplegado}
-          onClick={() => setDesplegado((d) => !d)}
+          aria-haspopup="dialog"
+          onClick={() => setListaAbierta(true)}
+          title="Ver las materializaciones"
         >
-          <span className={desplegado ? 'materializacion-flecha abierta' : 'materializacion-flecha'} aria-hidden="true">
-            ▸
-          </span>
+          <Icono nombre="lista" />
           {n} {n === 1 ? 'vez' : 'veces'}
         </button>
       )}
 
-      {n > 0 && desplegado && (
-        <ul className="materializacion-lista">
-          {elementos.map((e) => (
-            <li key={e.clave}>
-              <span className="materializacion-fecha">{formatoFecha(e.fecha)}</span>
-              {e.origen && <span className="materializacion-origen">{e.origen}</span>}
-              {e.nota && <span className="materializacion-nota">{e.nota}</span>}
-              {e.autor && <span className="materializacion-autor">{usuarioDe(e.autor)}</span>}
-              {editable && e.borrar && (
-                <button
-                  type="button"
-                  className="materializacion-borrar"
-                  onClick={() => setPorBorrar(e)}
-                  title="Borrar este registro"
-                  aria-label={`Borrar materialización del ${formatoFecha(e.fecha)}`}
-                >
-                  ×
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
+      {n > 0 && listaAbierta && (
+        <Modal titulo={tituloLista} onCerrar={() => setListaAbierta(false)} ancho={560}>
+          <p className="materializacion-resumen">
+            {n === 1 ? 'Se ha materializado 1 vez' : `Se ha materializado ${n} veces`}. Las más recientes primero.
+          </p>
+          <ul className="materializacion-lista en-modal">
+            {elementos.map((e) => (
+              <li key={e.clave}>
+                <span className="materializacion-fecha">{formatoFecha(e.fecha)}</span>
+                {e.origen && <span className="materializacion-origen">{e.origen}</span>}
+                {e.nota && <span className="materializacion-nota">{e.nota}</span>}
+                {e.autor && <span className="materializacion-autor">{usuarioDe(e.autor)}</span>}
+                {editable && e.borrar && (
+                  <button
+                    type="button"
+                    className="materializacion-borrar"
+                    onClick={() => setPorBorrar(e)}
+                    title="Borrar este registro"
+                    aria-label={`Borrar materialización del ${formatoFecha(e.fecha)}`}
+                  >
+                    ×
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Modal>
       )}
 
       {error && !registrando && <p className="materializacion-error">{error}</p>}
+
+      {/* Aviso flotante abajo al centro; se va solo */}
+      {aviso &&
+        createPortal(
+          <div className="materializacion-aviso-registro" role="status">
+            <span aria-hidden="true">✓</span> {aviso}
+          </div>,
+          document.body,
+        )}
 
       {registrando && (
         <Modal titulo="¿Se materializó?" onCerrar={() => setRegistrando(false)} ancho={440}>

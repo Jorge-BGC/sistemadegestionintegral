@@ -19,6 +19,7 @@ type Props = {
 function MaterializacionAspecto({ aspectoId, riesgoId, materializaciones, editable, onCambio }: Props) {
   return (
     <RegistroMaterializaciones
+      tituloLista={`Materializaciones del aspecto N. ${aspectoId}`}
       encabezado={<span className="materializacion-numero">{aspectoId}</span>}
       elementos={materializaciones.map((m) => ({
         clave: String(m.id),

@@ -23,6 +23,7 @@ function RecurrenciaRiesgo({ riesgoId, folio, ocurrencias, editable, onCambio }:
   const conFolio = folioValido(folio)
   return (
     <RegistroMaterializaciones
+      tituloLista={`Materializaciones del riesgo N. ${riesgoId}`}
       encabezado={
         <span className="recurrencia-contador" title={`Se ha materializado ${n} ${n === 1 ? 'vez' : 'veces'}`}>
           {n}

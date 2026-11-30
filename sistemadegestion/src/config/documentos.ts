@@ -45,10 +45,11 @@ const CERTIFICADOS = Object.fromEntries(
 export const DOCUMENTOS = {
   politica: { titulo: 'Política Integral', tabla: 'politica_integral', bucket: 'politica-integral', menu: 'inicio' },
   mision: { titulo: 'Misión, Visión y Valores', tabla: 'mision_vision_valores', bucket: 'mision-vision-valores', menu: 'inicio' },
+  partes: { titulo: 'Partes Interesadas', tabla: 'partes_interesadas', bucket: 'partes-interesadas', menu: 'inicio' },
   ...CERTIFICADOS,
 } satisfies Record<string, DocumentoConMenu>
 
 export type ClaveDocumento = keyof typeof DOCUMENTOS
 
 // Los que van como botón directo en la portada (los certificados van dentro de "Certificados")
-export const DOCUMENTOS_PORTADA: ClaveDocumento[] = ['politica', 'mision']
+export const DOCUMENTOS_PORTADA: ClaveDocumento[] = ['politica', 'mision', 'partes']

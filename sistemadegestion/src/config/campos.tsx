@@ -1,3 +1,4 @@
+import CampoBuscable from '../components/CampoBuscable/CampoBuscable'
 import CampoEntrada from '../components/CampoEntrada/CampoEntrada'
 import CampoEscala from '../components/CampoEscala/CampoEscala'
 import CampoFecha from '../components/CampoFecha/CampoFecha'
@@ -22,6 +23,20 @@ export function camposDe<B extends Record<string, string>, C>() {
           etiqueta={etiqueta}
           lista={lista}
           placeholder={placeholder}
+        />
+      ),
+
+    // Texto libre con sugerencias de un catálogo: se escribe para filtrarlas o se abren todas con la flecha
+    sugerido:
+      (campo: Campo, etiqueta: string, valores: (cat: C) => string[], placeholder?: string) =>
+      (b: B, cambiar: Cambiar<B>, cat: C) => (
+        <CampoBuscable
+          valor={b[campo]}
+          opciones={valores(cat).map((v) => ({ valor: v, etiqueta: v }))}
+          onChange={(v) => cambiar(campo, v)}
+          etiqueta={etiqueta}
+          vacio={placeholder}
+          libre
         />
       ),
 

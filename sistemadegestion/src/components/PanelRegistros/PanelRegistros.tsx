@@ -1,12 +1,15 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import Alerta from '../Alerta/Alerta'
 import BotonAgregar from '../BotonAgregar/BotonAgregar'
 import BotonIcono from '../BotonIcono/BotonIcono'
 import Confirmacion from '../Confirmacion/Confirmacion'
 import Encabezado from '../Encabezado/Encabezado'
 import TablaRegistros from '../TablaRegistros/TablaRegistros'
+import VolverArriba from '../VolverArriba/VolverArriba'
 import { useRegistros } from '../../hooks/useRegistros'
+import { NUEVO } from '../../types/registros'
 import type { Modulo, Registro } from '../../types/registros'
+import { desplazamiento } from '../../utils/desplazamiento'
 import './PanelRegistros.css'
 
 type Props<R extends Registro, I, B, C> = {
@@ -35,8 +38,25 @@ function PanelRegistros<R extends Registro, I, B, C>({
     if (!editable) cancelar()
   }, [editable, cancelar])
 
+  // Al agregar un registro, la fila nueva aparece al final de la tabla: se baja hasta ella con una
+  // transición (y al inicio de la fila, si la tabla estaba desplazada a un lado) y se enfoca su primer campo
+  const panel = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (r.editando !== NUEVO) return
+    const cuadro = requestAnimationFrame(() => {
+      const fila = panel.current?.querySelector<HTMLTableRowElement>('tr.editando')
+      if (!fila) return
+      // inline 'start': la tabla también regresa a la primera columna en el mismo movimiento
+      fila.scrollIntoView({ block: 'center', inline: 'start', behavior: desplazamiento() })
+      fila.querySelector<HTMLElement>('input:not([type=hidden]):not([tabindex="-1"]), select, textarea')?.focus({
+        preventScroll: true,
+      })
+    })
+    return () => cancelAnimationFrame(cuadro)
+  }, [r.editando])
+
   return (
-    <main className="dashboard">
+    <main className="dashboard" ref={panel}>
       <Encabezado
         titulo={titulo}
         inicio={
@@ -96,6 +116,7 @@ function PanelRegistros<R extends Registro, I, B, C>({
           onCancelar={r.cancelarBorrar}
         />
       )}
+      <VolverArriba />
     </main>
   )
 }

@@ -57,11 +57,8 @@ export const crearModuloRiesgos = (
   confirmarBorrado: (r) => `¿Borrar el riesgo N. ${r.id} (${r.evento_riesgo})?`,
   // Lista de pendientes del editor ("Actualizar las Acciones y el Folio del Riesgo N. x")
   panel: (cat, ctx) => (ctx.editable ? <PendientesRiesgo pendientes={cat.pendientes} /> : null),
-  sugerencias: (cat) => [
-    ['dl-fuentes', cat.fuentes],
-    ['dl-causas', cat.causas],
-    ['dl-consecuencias', cat.consecuencias],
-  ],
+  // Fuente/Actividad, Causa y Consecuencia sugieren de sus catálogos con campo.sugerido (lista con flecha)
+  sugerencias: () => [],
   grupos: [
     {
       titulo: 'Evento',
@@ -99,10 +96,8 @@ export const crearModuloRiesgos = (
           titulo: 'Fuente / Actividad',
           className: 'col-media',
           ver: (r) => r.fuente_actividad,
-          editar: campo.texto('fuente_actividad', 'Fuente / Actividad', {
-            lista: 'dl-fuentes',
-            placeholder: 'Fuente / Actividad',
-          }),
+          // Texto libre con sugerencias del catálogo de actividades del proceso (escribir o flecha)
+          editar: campo.sugerido('fuente_actividad', 'Fuente / Actividad', (cat) => cat.fuentes, 'Fuente / Actividad'),
         },
         {
           titulo: 'Evento / Riesgo',
@@ -114,16 +109,18 @@ export const crearModuloRiesgos = (
           titulo: 'Causa',
           className: 'col-media',
           ver: (r) => r.causa,
-          editar: campo.texto('causa', 'Causa', { lista: 'dl-causas', placeholder: 'Causa' }),
+          editar: campo.sugerido('causa', 'Causa', (cat) => cat.causas, 'Causa'),
         },
         {
           titulo: 'Consecuencia / Impacto',
           className: 'col-media',
           ver: (r) => r.consecuencia_impacto,
-          editar: campo.texto('consecuencia_impacto', 'Consecuencia / Impacto', {
-            lista: 'dl-consecuencias',
-            placeholder: 'Consecuencia / Impacto',
-          }),
+          editar: campo.sugerido(
+            'consecuencia_impacto',
+            'Consecuencia / Impacto',
+            (cat) => cat.consecuencias,
+            'Consecuencia / Impacto',
+          ),
         },
         {
           titulo: 'Control',

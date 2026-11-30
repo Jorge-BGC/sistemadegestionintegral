@@ -1,7 +1,7 @@
 import ActividadAspecto from '../components/ActividadAspecto/ActividadAspecto'
 import CampoActividad from '../components/CampoActividad/CampoActividad'
+import CampoBuscable from '../components/CampoBuscable/CampoBuscable'
 import CampoOpciones from '../components/CampoOpciones/CampoOpciones'
-import CampoSelect from '../components/CampoSelect/CampoSelect'
 import MaterializacionAspecto from '../components/MaterializacionAspecto/MaterializacionAspecto'
 import ListaItems from '../components/ListaItems/ListaItems'
 import NivelRiesgo from '../components/NivelRiesgo/NivelRiesgo'
@@ -175,9 +175,10 @@ export const crearModuloAspectos = (
           titulo: 'Aspecto ambiental (causa)',
           className: 'col-media',
           ver: (a) => a.aspecto,
-          // El aspecto define el tipo de impacto; si el impacto elegido ya no coincide, se limpia
+          // Se escribe para buscar (autocompletado) o se elige de la lista. El aspecto define el tipo
+          // de impacto; si el impacto elegido ya no coincide, se limpia
           editar: (b, cambiar, cat) => (
-            <CampoSelect
+            <CampoBuscable
               valor={b.aspecto}
               opciones={agrupar(cat.aspectos)}
               etiqueta="Aspecto ambiental (causa)"
@@ -200,14 +201,14 @@ export const crearModuloAspectos = (
           titulo: 'Impacto ambiental (consecuencia)',
           className: 'col-media',
           ver: (a) => a.impacto,
-          // Solo los impactos del mismo tipo que el aspecto
+          // Solo los impactos del mismo tipo que el aspecto; se escribe para buscar o se elige de la lista
           editar: (b, cambiar, cat) => (
-            <CampoSelect
+            <CampoBuscable
               valor={b.impacto}
               opciones={agrupar(cat.impactos.filter((i) => i.tipo === b.tipo_impacto))}
               etiqueta="Impacto ambiental (consecuencia)"
               deshabilitado={!b.tipo_impacto}
-              vacio={b.tipo_impacto ? '—' : 'Elige primero el aspecto'}
+              vacio={b.tipo_impacto ? undefined : 'Elige primero el aspecto'}
               onChange={(v) => cambiar('impacto', v)}
             />
           ),

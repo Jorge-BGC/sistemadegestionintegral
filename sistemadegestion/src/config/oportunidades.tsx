@@ -52,7 +52,8 @@ export const crearModuloOportunidades = (
   aDatos: aDatosOportunidad,
   faltantes: faltantesOportunidad,
   confirmarBorrado: (o) => `¿Borrar la oportunidad N. ${o.id} (${o.oportunidad})?`,
-  sugerencias: (cat) => [['dl-origen-eo', cat.origenes]],
+  // Origen sugiere de su catálogo con campo.sugerido (lista con flecha)
+  sugerencias: () => [],
   grupos: [
     {
       titulo: '',
@@ -92,7 +93,7 @@ export const crearModuloOportunidades = (
           titulo: 'Origen',
           className: 'col-media',
           ver: (o) => o.origen,
-          editar: campo.texto('origen', 'Origen', { lista: 'dl-origen-eo', placeholder: 'Origen' }),
+          editar: campo.sugerido('origen', 'Origen', (cat) => cat.origenes, 'Origen'),
         },
         {
           titulo: 'Riesgo y/o Aspecto Relacionado',

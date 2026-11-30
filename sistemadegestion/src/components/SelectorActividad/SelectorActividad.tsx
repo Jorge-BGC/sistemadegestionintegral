@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import CampoBuscable from '../CampoBuscable/CampoBuscable'
 import CampoSelect from '../CampoSelect/CampoSelect'
 import Modal from '../Modal/Modal'
 import type { ActividadCatalogo, RiesgoRelacionable } from '../../types/aspectos'
@@ -72,23 +73,24 @@ function SelectorActividad({ actividades, riesgos, areaRiesgos, inicial, materia
         <div className="selector-actividad-columnas">
           <label>
             <span>Actividad principal</span>
-            <CampoSelect
+            {/* Se escribe para buscar (autocompletado) o se elige de la lista */}
+            <CampoBuscable
               valor={principal}
               opciones={principales.map((p) => ({ valor: p, etiqueta: p }))}
               onChange={elegirPrincipal}
               etiqueta="Actividad principal"
-              vacio="Elige una actividad"
+              vacio="Escribe o elige una actividad"
             />
           </label>
           <label>
             <span>Subactividad</span>
-            <CampoSelect
+            <CampoBuscable
               valor={sub}
               opciones={subs.map((s) => ({ valor: s, etiqueta: s }))}
               onChange={setSub}
               etiqueta="Subactividad"
               deshabilitado={!principal}
-              vacio={principal ? 'Elige una subactividad' : 'Primero la actividad principal'}
+              vacio={principal ? 'Escribe o elige una subactividad' : 'Primero la actividad principal'}
             />
           </label>
         </div>
