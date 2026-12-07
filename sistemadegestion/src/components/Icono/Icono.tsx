@@ -11,6 +11,10 @@ const iconos = {
   info: <path d="M12 11v7M12 6h.01" />,
   calendario: <path d="M7 3v4M17 3v4M4 10h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" />,
   lista: <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />,
+  grafica: <path d="M4 20h16M7 16v-5M12 16V6M17 16v-8" />,
+  reloj: <path d="M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z" />,
+  // Asa de arrastre: seis puntos
+  arrastrar: <path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" />,
 }
 
 export type NombreIcono = keyof typeof iconos

@@ -1,9 +1,11 @@
+import type { ReactNode } from 'react'
 import Modal from '../Modal/Modal'
 import './Confirmacion.css'
 
 type Props = {
   titulo: string
-  mensaje: string
+  // Texto, o contenido con más forma (p. ej. una lista de avisos)
+  mensaje: ReactNode
   // Texto del botón que confirma: "Publicar", "Borrar"…
   confirmar: string
   // Acción destructiva: el botón de confirmar va en rojo
@@ -16,7 +18,7 @@ type Props = {
 function Confirmacion({ titulo, mensaje, confirmar, peligro, onConfirmar, onCancelar }: Props) {
   return (
     <Modal titulo={titulo} onCerrar={onCancelar} ancho={440}>
-      <p className="confirmacion-mensaje">{mensaje}</p>
+      <div className="confirmacion-mensaje">{mensaje}</div>
       <footer className="confirmacion-pie">
         {/* El foco inicial: en acciones destructivas, Cancelar (un Enter accidental no borra) */}
         <button

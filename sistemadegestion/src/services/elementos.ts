@@ -1,0 +1,45 @@
+import { supabase } from './supabase'
+import type { Documento } from './documentos'
+import type { ElementoCreado, TipoElemento } from '../types/tablas'
+
+// Botones creados desde el sitio con "Crear": páginas con botones, tablas y archivos. Se leen de
+// elementos_creados (los visitantes solo ven los publicados); crearlos y eliminarlos solo con las funciones
+// de la base, que exigen ser editor y solo eliminan botones vacíos.
+
+export const menuDePagina = (id: number) => `menu_${id}`
+
+export async function listarElementos(): Promise<ElementoCreado[]> {
+  const { data, error } = await supabase
+    .from('elementos_creados')
+    .select('id, menu, nombre, tipo, tabla_id, publicada')
+    .order('id')
+  if (error) throw new Error(`Botones creados: ${error.message}`)
+  return data.map((e) => ({
+    id: e.id,
+    menu: e.menu,
+    nombre: e.nombre,
+    tipo: e.tipo as TipoElemento,
+    tablaId: e.tabla_id,
+    publicada: e.publicada,
+  }))
+}
+
+// Página o archivo (las tablas se crean con crearTabla). Devuelve el id del botón.
+export async function crearElemento(menu: string, nombre: string, tipo: 'menu' | 'archivo'): Promise<number> {
+  const { data, error } = await supabase.rpc('crear_elemento', { p_menu: menu, p_nombre: nombre, p_tipo: tipo })
+  if (error) throw new Error(error.message)
+  return Number(data)
+}
+
+export async function eliminarElemento(id: number) {
+  const { error } = await supabase.rpc('eliminar_elemento', { p_id: id })
+  if (error) throw new Error(error.message)
+}
+
+// El archivo de un botón tipo "archivo": misma pantalla que la Política Integral, una fila por botón
+export const documentoDe = (e: ElementoCreado): Documento => ({
+  titulo: e.nombre,
+  tabla: 'archivos_creados',
+  bucket: 'archivos-creados',
+  fila: { clave: `e${e.id}` },
+})

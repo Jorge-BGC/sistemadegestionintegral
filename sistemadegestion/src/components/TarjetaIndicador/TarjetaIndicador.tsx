@@ -1,3 +1,4 @@
+import { colorCss } from '../../utils/graficas'
 import './TarjetaIndicador.css'
 
 type Props = {
@@ -5,7 +6,7 @@ type Props = {
   valor: string | number
   // Contexto bajo la cifra: "de 12 evaluados", "Extremo + Alto", …
   detalle?: string
-  // Marca de color a la izquierda (variable CSS, p. ej. "--nivel-extremo")
+  // Marca de color a la izquierda (variable CSS como "--estado-bien", o un color)
   color?: string
 }
 
@@ -13,7 +14,7 @@ type Props = {
 function TarjetaIndicador({ etiqueta, valor, detalle, color }: Props) {
   return (
     <article className="tarjeta-indicador">
-      {color && <span className="tarjeta-indicador-marca" style={{ background: `var(${color})` }} />}
+      {color && <span className="tarjeta-indicador-marca" style={{ background: colorCss(color) }} />}
       <span className="tarjeta-indicador-etiqueta">{etiqueta}</span>
       <strong className="tarjeta-indicador-valor">{valor}</strong>
       {detalle && <span className="tarjeta-indicador-detalle">{detalle}</span>}

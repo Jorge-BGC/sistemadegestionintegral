@@ -1,21 +1,15 @@
 import { contar } from './graficas'
 import { calcularNivel, claseNivel } from './nivel'
 import type { AspectoConArea } from '../services/aspectos'
-import type { Categoria, Segmento } from '../types/graficas'
+import type { Categoria, NivelGrafica, Segmento } from '../types/graficas'
 import type { Nivel, Rango } from '../types/registros'
 
 // Cálculos de la Información Visual de aspectos. Sin React: datos de entrada → números para las gráficas.
 
-// Niveles de evaluacion_aia. El valor F × S (1–16) sigue ordenando la prioridad dentro de cada uno
-export const NIVELES_AIA = [
-  { clave: 'significativo', etiqueta: 'Significativo' },
-  { clave: 'nosignificativo', etiqueta: 'No significativo' },
-] as const
-
 export type AspectoEvaluado = {
   aspecto: AspectoConArea
   nivel: Nivel | null
-  clave: string | null // "significativo" o "nosignificativo"
+  clave: string | null // clave del nivel: "significativo", "nosignificativo", …
 }
 
 export function evaluar(aspectos: AspectoConArea[], matriz: Map<string, number>, rangos: Rango[]): AspectoEvaluado[] {
@@ -25,13 +19,15 @@ export function evaluar(aspectos: AspectoConArea[], matriz: Map<string, number>,
   })
 }
 
-export const contarPorNivel = (evaluados: AspectoEvaluado[]) => contar(evaluados, NIVELES_AIA, (e) => e.clave)
+// Niveles de evaluacion_aia (nivelesGrafica con mayorPrimero: el valor F × S más alto es el más significativo)
+export const contarPorNivel = (evaluados: AspectoEvaluado[], niveles: NivelGrafica[]) =>
+  contar(evaluados, niveles, (e) => e.clave)
 
 // Un renglón por área, en el orden del menú, con su desglose por nivel
-export function porArea(evaluados: AspectoEvaluado[], areas: Categoria[]) {
+export function porArea(evaluados: AspectoEvaluado[], areas: Categoria[], niveles: NivelGrafica[]) {
   return areas.map(({ clave, etiqueta }) => {
     const delArea = evaluados.filter((e) => e.aspecto.area === clave)
-    return { clave, etiqueta, total: delArea.length, niveles: contarPorNivel(delArea) }
+    return { clave, etiqueta, total: delArea.length, niveles: contarPorNivel(delArea, niveles) }
   })
 }
 
@@ -69,7 +65,9 @@ const ESTADOS = [
 // Reparto en segmentos; las categorías "sin dato" solo aparecen si tienen registros
 function segmentos(evaluados: AspectoEvaluado[], cats: typeof TIPOS, valor: (a: AspectoConArea) => string | null) {
   const conteo = contar(evaluados, cats, (e) => valor(e.aspecto), cats.at(-1)!.clave)
-  return cats.map((c): Segmento => ({ ...c, valor: conteo[c.clave] })).filter((s, i) => i < cats.length - 1 || s.valor > 0)
+  return cats
+    .map((c): Segmento => ({ ...c, valor: conteo[c.clave] }))
+    .filter((s, i) => i < cats.length - 1 || s.valor > 0)
 }
 
 export const segmentosTipo = (evaluados: AspectoEvaluado[]) => segmentos(evaluados, TIPOS, (a) => a.tipo_impacto)

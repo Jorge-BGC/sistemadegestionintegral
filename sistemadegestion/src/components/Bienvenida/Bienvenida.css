@@ -253,3 +253,66 @@
   height: 20px;
   object-fit: contain;
 }
+
+/* Eliminar (solo botones creados desde el sitio): junto al lápiz, en la misma esquina del botón */
+.bienvenida-item .bienvenida-eliminar {
+  right: 24px;
+}
+
+.bienvenida-eliminar:hover {
+  border-color: var(--estado-mal);
+  background: var(--estado-mal);
+  color: #fff;
+}
+
+/* "Crear" con su icono, junto a "Modo editor" */
+.bienvenida-disposicion-boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bienvenida-disposicion-boton .icono-svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* Botones originales ocultos (Modo editor): se pueden restaurar */
+.bienvenida-ocultos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: 900px;
+  margin: 24px auto 0;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.bienvenida-oculto {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 4px 12px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 999px;
+  color: var(--text-h);
+}
+
+.bienvenida-oculto button {
+  padding: 3px 10px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.bienvenida-oculto button:hover {
+  background: var(--accent);
+  color: var(--on-accent);
+}

@@ -2,6 +2,9 @@ import type { Categoria, Segmento } from '../types/graficas'
 
 // Cálculos compartidos por los paneles de Información Visual (riesgos y aspectos)
 
+// Color de una gráfica: una variable CSS ("--estado-bien") o un color directo ("#ff0000", el de un nivel)
+export const colorCss = (color: string) => (color.startsWith('--') ? `var(${color})` : color)
+
 export const porcentaje = (parte: number, total: number) => (total ? Math.round((parte / total) * 100) : 0)
 
 // Cuántos elementos caen en cada categoría, en el orden de las categorías.

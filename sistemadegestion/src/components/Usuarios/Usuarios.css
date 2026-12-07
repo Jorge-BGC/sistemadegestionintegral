@@ -1,0 +1,248 @@
+.usuarios {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.usuarios-contexto {
+  margin: -8px 0 0;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.usuarios-agregar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.usuarios-agregar:hover {
+  filter: brightness(1.1);
+}
+
+.usuarios-agregar .icono-svg {
+  width: 16px;
+  height: 16px;
+}
+
+.usuarios-tabla-contenedor {
+  overflow-x: auto;
+}
+
+.usuarios-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.usuarios-tabla th {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border-strong);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text);
+}
+
+.usuarios-tabla td {
+  padding: 10px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-h);
+  vertical-align: middle;
+}
+
+.usuarios-tabla tr:last-child td {
+  border-bottom: none;
+}
+
+.usuarios-correo {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.usuarios-tu {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.usuarios-tabla select {
+  padding: 5px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text-h);
+  font: inherit;
+  font-size: 13px;
+}
+
+.usuarios-tabla select:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.usuarios-tenue {
+  color: var(--text);
+}
+
+.usuarios-acciones {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.usuarios-accion {
+  margin-left: 6px;
+  padding: 5px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-h);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.usuarios-accion:hover:not(:disabled) {
+  background: var(--group-bg);
+}
+
+.usuarios-accion.peligro:hover:not(:disabled) {
+  color: var(--estado-mal);
+}
+
+.usuarios-accion:disabled,
+.usuarios-tabla select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.usuarios-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.usuarios-vacio {
+  margin: 0;
+  font-size: 14px;
+}
+
+.usuarios-historial {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.usuarios-historial li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.usuarios-historial li:last-child {
+  border-bottom: none;
+}
+
+.usuarios-historial-que {
+  font-weight: 600;
+  color: var(--text-h);
+  overflow-wrap: anywhere;
+}
+
+.usuarios-historial time {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Pantallas medianas y chicas: cada persona como tarjeta (correo arriba, datos con su etiqueta, acciones abajo) */
+@media (max-width: 1100px) {
+  .usuarios-tabla thead {
+    display: none;
+  }
+
+  .usuarios-tabla,
+  .usuarios-tabla tbody {
+    display: block;
+  }
+
+  .usuarios-tabla tr {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 10px 16px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .usuarios-tabla tr:last-child {
+    border-bottom: none;
+  }
+
+  .usuarios-tabla td,
+  .usuarios-tabla tr:last-child td {
+    padding: 0;
+    border: none;
+  }
+
+  .usuarios-tabla td[data-etiqueta]::before {
+    content: attr(data-etiqueta);
+    display: block;
+    margin-bottom: 2px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text);
+  }
+
+  .usuarios-correo,
+  .usuarios-acciones {
+    grid-column: 1 / -1;
+  }
+
+  .usuarios-correo {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .usuarios-acciones {
+    text-align: left;
+  }
+
+  .usuarios-accion {
+    margin: 0 6px 0 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .usuarios.dashboard {
+    padding: 16px;
+  }
+
+  .usuarios-historial li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+}

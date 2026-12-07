@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
-import { guardarOrden, guardarPersonalizacion, leerMenus } from '../services/disposicion'
+import { guardarOrden, guardarPersonalizacion, leerMenus, ocultarBoton } from '../services/disposicion'
 import type { DatosMenus, Personalizacion } from '../services/disposicion'
 
-const VACIO: DatosMenus = { ordenes: new Map(), personalizacion: new Map() }
+const VACIO: DatosMenus = { ordenes: new Map(), personalizacion: new Map(), ocultos: new Map() }
 
 // Orden, nombres, colores y títulos de los menús ("Modo editor"). El editor ve su borrador; el modo
 // lectura, lo publicado. Si las tablas aún no existen (migración sin ejecutar), todo queda como el original.
@@ -49,5 +49,18 @@ export function useDisposicion(editor: string | null) {
     [datos],
   )
 
-  return { orden, personalizacion, guardarOrden: guardarOrdenMenu, guardarElemento }
+  const ocultos = useCallback((menu: string) => datos.ocultos.get(menu) ?? new Set<string>(), [datos])
+
+  // Ocultar (true) o restaurar (false) un botón original de un menú
+  const ocultar = useCallback(async (menu: string, elemento: string, ocultar: boolean) => {
+    await ocultarBoton(menu, elemento, ocultar)
+    setDatos((d) => {
+      const conjunto = new Set(d.ocultos.get(menu))
+      if (ocultar) conjunto.add(elemento)
+      else conjunto.delete(elemento)
+      return { ...d, ocultos: new Map(d.ocultos).set(menu, conjunto) }
+    })
+  }, [])
+
+  return { orden, personalizacion, ocultos, ocultar, guardarOrden: guardarOrdenMenu, guardarElemento }
 }

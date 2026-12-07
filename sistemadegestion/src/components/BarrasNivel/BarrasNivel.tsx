@@ -1,10 +1,10 @@
 import { porcentaje } from '../../utils/graficas'
-import type { Categoria } from '../../types/graficas'
+import type { NivelGrafica } from '../../types/graficas'
 import './BarrasNivel.css'
 
 type Props = {
-  // Niveles en orden de gravedad; el color sale de --nivel-<clave>
-  niveles: readonly Categoria[]
+  // Niveles en orden de importancia, con su color
+  niveles: NivelGrafica[]
   conteo: Record<string, number>
   total: number
 }
@@ -13,7 +13,7 @@ type Props = {
 function BarrasNivel({ niveles, conteo, total }: Props) {
   return (
     <ul className="barras-nivel">
-      {niveles.map(({ clave, etiqueta }) => {
+      {niveles.map(({ clave, etiqueta, color }) => {
         const n = conteo[clave] ?? 0
         const pct = porcentaje(n, total)
         return (
@@ -21,10 +21,7 @@ function BarrasNivel({ niveles, conteo, total }: Props) {
             <span className="barras-nivel-etiqueta">{etiqueta}</span>
             <span className="barras-nivel-pista">
               {n > 0 && (
-                <span
-                  className="barras-nivel-barra"
-                  style={{ width: `${Math.max(pct, 2)}%`, background: `var(--nivel-${clave})` }}
-                />
+                <span className="barras-nivel-barra" style={{ width: `${Math.max(pct, 2)}%`, background: color }} />
               )}
             </span>
             <span className="barras-nivel-cifra">

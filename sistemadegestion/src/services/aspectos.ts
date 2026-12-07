@@ -1,4 +1,5 @@
 import { escala, matriz, nombres, nombresConTipo, rangos } from './catalogos'
+import { parametrosOIniciales } from './criterios'
 import { tablaRegistros } from './registros'
 import { supabase } from './supabase'
 import type {
@@ -74,7 +75,9 @@ async function leerMaterializaciones() {
 
 // Registrar que un aspecto se materializó. La base recalcula su frecuencia (F) sola.
 export async function registrarMaterializacion(aspectoId: number, fecha: string, nota: string) {
-  const { error } = await supabase.from('materializaciones_aspecto').insert({ aspecto_id: aspectoId, fecha, nota: nota.trim() })
+  const { error } = await supabase
+    .from('materializaciones_aspecto')
+    .insert({ aspecto_id: aspectoId, fecha, nota: nota.trim() })
   if (error) throw new Error(error.message)
 }
 
@@ -91,7 +94,19 @@ function procesosDelArea({ procesos }: AreaAspectos) {
 }
 
 export async function cargarCatalogosAspectos(area: AreaAspectos, publicados: boolean): Promise<CatalogosAspectos> {
-  const [procesos, acts, riesgos, materializaciones, aspectos, impactos, frecuencia, severidad, mat, evaluacion] = await Promise.all([
+  const [
+    procesos,
+    acts,
+    riesgos,
+    materializaciones,
+    aspectos,
+    impactos,
+    frecuencia,
+    severidad,
+    mat,
+    evaluacion,
+    parametros,
+  ] = await Promise.all([
     procesosDelArea(area),
     actividades(area.actividades),
     area.procesoRiesgos ? riesgosDelArea(area.procesoRiesgos, publicados) : [],
@@ -102,8 +117,21 @@ export async function cargarCatalogosAspectos(area: AreaAspectos, publicados: bo
     escala('severidad_aia'),
     matriz('matriz_aia', 'frecuencia', 'severidad'),
     rangos('evaluacion_aia'),
+    parametrosOIniciales(),
   ])
-  return { procesos, actividades: acts, riesgos, materializaciones, aspectos, impactos, frecuencia, severidad, matriz: mat, evaluacion }
+  return {
+    procesos,
+    actividades: acts,
+    riesgos,
+    materializaciones,
+    aspectos,
+    impactos,
+    frecuencia,
+    severidad,
+    matriz: mat,
+    evaluacion,
+    parametros,
+  }
 }
 
 // Todos los aspectos (de todas las áreas) para la Información Visual
@@ -118,6 +146,9 @@ export async function listarTodosAspectos(publicados: boolean): Promise<AspectoC
 
 // Matriz F×S y rangos de significancia, para calcular el nivel de cada aspecto
 export async function cargarDatosVisualesAspectos() {
-  const [mat, evaluacion] = await Promise.all([matriz('matriz_aia', 'frecuencia', 'severidad'), rangos('evaluacion_aia')])
+  const [mat, evaluacion] = await Promise.all([
+    matriz('matriz_aia', 'frecuencia', 'severidad'),
+    rangos('evaluacion_aia'),
+  ])
   return { matriz: mat, evaluacion }
 }

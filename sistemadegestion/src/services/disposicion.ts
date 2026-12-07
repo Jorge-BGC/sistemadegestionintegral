@@ -31,13 +31,16 @@ export type DatosMenus = {
   ordenes: Map<string, string[]>
   // menú → elemento (nombre original del botón o TITULO) → personalización
   personalizacion: Map<string, Map<string, Personalizacion>>
+  // menú → botones originales ocultos (nombre original)
+  ocultos: Map<string, Set<string>>
 }
 
 export async function leerMenus(publicados: boolean): Promise<DatosMenus> {
   const sufijo = publicados ? '_publicados' : ''
-  const [ordenes, personal] = await Promise.all([
+  const [ordenes, personal, ocultas] = await Promise.all([
     supabase.from(`disposicion_menus${sufijo}`).select('menu, orden'),
     supabase.from(`personalizacion_menus${sufijo}`).select('menu, elemento, texto, color, icono'),
+    supabase.from(`botones_ocultos${sufijo}`).select('menu, elemento'),
   ])
   if (ordenes.error) throw new Error(`Tabla "disposicion_menus${sufijo}": ${ordenes.error.message}`)
   const personalizacion = new Map<string, Map<string, Personalizacion>>()
@@ -47,7 +50,25 @@ export async function leerMenus(publicados: boolean): Promise<DatosMenus> {
     delMenu.set(p.elemento, { texto: p.texto, color: p.color, icono: p.icono ?? null })
     personalizacion.set(p.menu, delMenu)
   }
-  return { ordenes: new Map(ordenes.data.map((d) => [d.menu as string, d.orden as string[]])), personalizacion }
+  // Si botones_ocultos aún no existe, no hay ocultos
+  const ocultos = new Map<string, Set<string>>()
+  for (const o of ocultas.data ?? []) ocultos.set(o.menu, new Set([...(ocultos.get(o.menu) ?? []), o.elemento]))
+  return {
+    ordenes: new Map(ordenes.data.map((d) => [d.menu as string, d.orden as string[]])),
+    personalizacion,
+    ocultos,
+  }
+}
+
+// Ocultar o restaurar un botón original (los creados desde el sitio se eliminan, no se ocultan)
+export async function ocultarBoton(menu: string, elemento: string, ocultar: boolean) {
+  const { error } = ocultar
+    ? // Si ya estaba oculto no pasa nada (solo requiere permiso de insertar)
+      await supabase
+        .from('botones_ocultos')
+        .upsert({ menu, elemento }, { onConflict: 'menu,elemento', ignoreDuplicates: true })
+    : await supabase.from('botones_ocultos').delete().match({ menu, elemento })
+  if (error) throw new Error(error.message)
 }
 
 // orden null = el original (se borra la fila)
@@ -74,7 +95,9 @@ export async function guardarPersonalizacion(
     if (problema) throw new Error(problema)
     const extension = archivo.name.includes('.') ? archivo.name.split('.').pop()!.toLowerCase() : 'png'
     const ruta = `${crypto.randomUUID()}.${extension}`
-    const subida = await supabase.storage.from(BUCKET_ICONOS).upload(ruta, archivo, { contentType: archivo.type, upsert: false })
+    const subida = await supabase.storage
+      .from(BUCKET_ICONOS)
+      .upload(ruta, archivo, { contentType: archivo.type, upsert: false })
     if (subida.error) throw new Error(subida.error.message)
     guardado = { ...p, icono: ruta }
   }

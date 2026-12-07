@@ -1,10 +1,12 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import AccionesTabla from './components/AccionesTabla/AccionesTabla'
 import BarraSesion from './components/BarraSesion/BarraSesion'
 import Bienvenida from './components/Bienvenida/Bienvenida'
 import Confirmacion from './components/Confirmacion/Confirmacion'
 import InicioSesion from './components/InicioSesion/InicioSesion'
 import PanelRegistros from './components/PanelRegistros/PanelRegistros'
 import { MATRICES_ASPECTOS, type MatrizAspectos } from './config/aspectos'
+import { CRITERIOS } from './config/criterios'
 import {
   DOCUMENTOS,
   DOCUMENTOS_PORTADA,
@@ -19,17 +21,28 @@ import {
 } from './config/documentos'
 import { MATRICES_OPORTUNIDADES, type MatrizOportunidades } from './config/matricesOportunidades'
 import { MATRICES_RIESGOS, type MatrizRiesgos } from './config/matricesRiesgos'
+import { conColumnasPropias, encabezadosDe, moduloDeTabla } from './config/tablasPersonalizadas'
 import { useDisposicion } from './hooks/useDisposicion'
 import type { Personalizacion } from './services/disposicion'
+import { leerDocumento, type Documento } from './services/documentos'
 import { usePublicacion } from './hooks/usePublicacion'
 import { useSesion } from './hooks/useSesion'
+import { useCreados } from './hooks/useCreados'
+import { crearElemento, documentoDe, eliminarElemento, menuDePagina } from './services/elementos'
 import { cerrarSesion } from './services/sesion'
+import type { ClaveCriterios } from './types/criterios'
+import type { ElementoCreado, MatrizEditable, TipoElemento } from './types/tablas'
+import type { Modulo, Registro } from './types/registros'
 
 // Los paneles de Información Visual se descargan solo cuando alguien los abre (aligera la carga inicial)
 const InformacionRiesgos = lazy(() => import('./components/InformacionRiesgos/InformacionRiesgos'))
 const InformacionAspectos = lazy(() => import('./components/InformacionAspectos/InformacionAspectos'))
 const InformacionOportunidades = lazy(() => import('./components/InformacionOportunidades/InformacionOportunidades'))
 const DocumentoArchivo = lazy(() => import('./components/DocumentoArchivo/DocumentoArchivo'))
+const CriteriosEvaluacion = lazy(() => import('./components/CriteriosEvaluacion/CriteriosEvaluacion'))
+const DisenadorTabla = lazy(() => import('./components/DisenadorTabla/DisenadorTabla'))
+const InformacionTabla = lazy(() => import('./components/InformacionTabla/InformacionTabla'))
+const Usuarios = lazy(() => import('./components/Usuarios/Usuarios'))
 
 // Menús: inicio → riesgos / oportunidades / ambiental (submenús, con Información Visual al final)
 type Vista =
@@ -46,6 +59,38 @@ type Vista =
   | ClaveDocumento
   | 'certificados'
   | MenuNorma
+  | VistaCriterios
+  | 'crear_tabla'
+  | VistaCreada
+  | `estructura_${number}`
+  | `estructura_matriz_${MatrizEditable}`
+  | `informacion_tabla_${number}`
+  | 'usuarios'
+
+// Criterios de evaluación de cada sección (matriz, niveles, escalas y cálculo automático)
+type VistaCriterios = `criterios_${ClaveCriterios}`
+const criteriosDeVista = (v: Vista) =>
+  v.startsWith('criterios_') ? CRITERIOS[v.slice('criterios_'.length) as ClaveCriterios] : undefined
+// Menú desde el que se abre cada uno
+const MENU_CRITERIOS: Record<ClaveCriterios, Vista> = {
+  riesgos: 'riesgos',
+  oportunidades: 'oportunidades_menu',
+  aspectos: 'ambiental',
+}
+const CRITERIOS_EVALUACION = 'Criterios de evaluación'
+// Columnas de la matriz (encabezados, ocultar y columnas propias), solo editores
+const EDITAR_ESTRUCTURA = 'Editar estructura'
+
+// Lo creado desde el sitio con "Crear": páginas con botones (su vista es también la clave de su menú),
+// tablas (por id de tabla) y archivos (por id de botón)
+type VistaCreada = `menu_${number}` | `tabla_${number}` | `archivo_${number}`
+const vistaDe = (e: ElementoCreado): VistaCreada =>
+  e.tipo === 'menu'
+    ? (menuDePagina(e.id) as VistaCreada)
+    : e.tipo === 'tabla'
+      ? `tabla_${e.tablaId ?? 0}`
+      : `archivo_${e.id}`
+const esVistaCreada = (v: Vista): v is VistaCreada => /^(menu|tabla|archivo)_\d+$/.test(v)
 
 const esMatrizRiesgos = (v: Vista): v is MatrizRiesgos => v in MATRICES_RIESGOS
 const esMatrizAspectos = (v: Vista): v is MatrizAspectos => v in MATRICES_ASPECTOS
@@ -65,10 +110,168 @@ function quitarHash() {
 function App() {
   const [vista, setVista] = useState<Vista>('inicio')
   const ir = (v: Vista) => () => setVista(v)
-  const { editor } = useSesion()
+  const { editor, admin } = useSesion()
   const publicacion = usePublicacion(editor)
   const disposicion = useDisposicion(editor)
+  const creados = useCreados(editor)
   const [acceso, setAcceso] = useState(pideAcceso)
+  // Tabla nueva en diseño: en qué menú irá su botón y con qué nombre
+  const [nuevaTabla, setNuevaTabla] = useState<{ menu: string; nombre: string } | null>(null)
+
+  // Botón creado que corresponde a una vista (página, tabla o archivo)
+  const elementoDe = (v: Vista) => creados.elementos.find((e) => vistaDe(e) === v)
+
+  // ── Botones originales (los del código) de cada menú, y cómo saber si tienen información: solo se pueden
+  // ocultar (bote de basura del Modo editor) si están vacíos
+  type BotonFijo = { titulo: string; vista: Vista; contenido: () => Promise<string | null> }
+  const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
+  const conRegistros = (m: { listar: (publicados: boolean) => Promise<unknown[]> }) => async () => {
+    const [borrador, publicados] = await Promise.all([m.listar(false), m.listar(true)])
+    const n = Math.max(borrador.length, publicados.length)
+    return n ? `tiene ${plural(n, 'registro', 'registros')}` : null
+  }
+  const conArchivo = (doc: Documento) => async () => {
+    const [borrador, publicado] = await Promise.all([leerDocumento(doc, false), leerDocumento(doc, true)])
+    return borrador || publicado ? 'tiene un archivo' : null
+  }
+  const conBotones = (clave: string) => async () => {
+    const n = visibles(clave)
+    return n ? `tiene ${plural(n, 'botón', 'botones')}: elimínalos primero` : null
+  }
+  function fijos(clave: string): BotonFijo[] {
+    switch (clave) {
+      case 'inicio':
+        return [
+          { titulo: 'Matriz de Riesgos', vista: 'riesgos', contenido: conBotones('riesgos') },
+          {
+            titulo: 'Evaluación de Oportunidades',
+            vista: 'oportunidades_menu',
+            contenido: conBotones('oportunidades_menu'),
+          },
+          {
+            titulo: 'Matriz de Aspectos e Impactos Ambientales',
+            vista: 'ambiental',
+            contenido: conBotones('ambiental'),
+          },
+          ...DOCUMENTOS_PORTADA.map((d) => ({
+            titulo: DOCUMENTOS[d].titulo,
+            vista: d,
+            contenido: conArchivo(DOCUMENTOS[d]),
+          })),
+          { titulo: 'Certificados', vista: 'certificados', contenido: conBotones('certificados') },
+        ]
+      case 'riesgos':
+        return (Object.keys(MATRICES_RIESGOS) as MatrizRiesgos[]).map((v) => ({
+          titulo: MATRICES_RIESGOS[v].titulo,
+          vista: v,
+          contenido: conRegistros(MATRICES_RIESGOS[v].modulo),
+        }))
+      case 'ambiental':
+        return (Object.keys(MATRICES_ASPECTOS) as MatrizAspectos[]).map((v) => ({
+          titulo: MATRICES_ASPECTOS[v].titulo,
+          vista: v,
+          contenido: conRegistros(MATRICES_ASPECTOS[v].modulo),
+        }))
+      case 'oportunidades_menu':
+        return (Object.keys(MATRICES_OPORTUNIDADES) as MatrizOportunidades[]).map((v) => ({
+          titulo: MATRICES_OPORTUNIDADES[v].titulo,
+          vista: v,
+          contenido: conRegistros(MATRICES_OPORTUNIDADES[v].modulo),
+        }))
+      case 'certificados':
+        return (Object.keys(NORMAS) as Norma[]).map((n) => ({
+          titulo: NORMAS[n],
+          vista: menuNorma(n),
+          contenido: conBotones(menuNorma(n)),
+        }))
+      default: {
+        const norma = (Object.keys(NORMAS) as Norma[]).find((n) => menuNorma(n) === clave)
+        if (!norma) return []
+        return (Object.keys(IDIOMAS) as Idioma[]).map((i) => ({
+          titulo: IDIOMAS[i],
+          vista: claveCertificado(norma, i),
+          contenido: conArchivo(DOCUMENTOS[claveCertificado(norma, i)]),
+        }))
+      }
+    }
+  }
+  // Botones que se ven en un menú: los originales no ocultos más los creados
+  const visibles = (clave: string) =>
+    fijos(clave).filter((b) => !disposicion.ocultos(clave).has(b.titulo)).length +
+    creados.elementos.filter((e) => e.menu === clave).length
+
+  // Un Modulo por tabla creada; se rehace solo si cambia la lista (useRegistros recarga si cambia el Modulo)
+  const modulosTablas = useMemo(
+    () =>
+      new Map(
+        creados.tablas.map((t) => [
+          t.id,
+          moduloDeTabla(t, creados.tablas, (ctx) => (
+            <AccionesTabla
+              tabla={t}
+              editable={ctx.editable}
+              onEditar={() => setVista(`estructura_${t.id}`)}
+              onInformacion={() => setVista(`informacion_tabla_${t.id}`)}
+              onEliminada={async () => {
+                const padre = creados.elementos.find((e) => e.tablaId === t.id)?.menu ?? 'inicio'
+                setVista(padre as Vista)
+                await creados.recargar()
+                publicacion.revisar()
+              }}
+            />
+          )),
+        ]),
+      ),
+    // publicacion.revisar y creados.recargar son estables (useCallback)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [creados.tablas, creados.elementos],
+  )
+
+  // Módulos de las matrices con sus columnas propias y encabezados cambiados (uno por pantalla; se rehacen
+  // solo si cambia la estructura, porque useRegistros recarga cuando cambia el Modulo)
+  const modulosMatrices = useMemo(
+    // Un caché nuevo cada vez que cambia la estructura (lleva consigo la estructura con la que se armó)
+    () => Object.assign(new Map<string, unknown>(), { estructura: [creados.matrices, creados.tablas] }),
+    [creados.matrices, creados.tablas],
+  )
+  function conPropias<R extends Registro, I, B, C>(clave: string, m: Modulo<R, I, B, C>, tabla: MatrizEditable) {
+    let envuelto = modulosMatrices.get(clave) as ReturnType<typeof conColumnasPropias<R, I, B, C>> | undefined
+    if (!envuelto) {
+      envuelto = conColumnasPropias(
+        m,
+        tabla,
+        creados.matrices.columnas[tabla] ?? [],
+        creados.matrices.originales[tabla] ?? [],
+        creados.tablas,
+      )
+      modulosMatrices.set(clave, envuelto)
+    }
+    return envuelto
+  }
+  // Primer módulo de cada matriz: de él salen los encabezados originales para "Editar estructura"
+  const MODULO_MATRIZ = {
+    riesgos: Object.values(MATRICES_RIESGOS)[0].modulo,
+    oportunidades: Object.values(MATRICES_OPORTUNIDADES)[0].modulo,
+    aspectos_ambientales: Object.values(MATRICES_ASPECTOS)[0].modulo,
+  }
+  const MENU_MATRIZ: Record<MatrizEditable, Vista> = {
+    riesgos: 'riesgos',
+    oportunidades: 'oportunidades_menu',
+    aspectos_ambientales: 'ambiental',
+  }
+
+  // Algo creado que ya no existe o que no se puede ver (p. ej. sin publicar, al cerrar sesión): a la portada
+  const infoTabla = vista.startsWith('informacion_tabla_')
+    ? creados.tablas.find((t) => `informacion_tabla_${t.id}` === vista)
+    : undefined
+  const vistaPerdida =
+    creados.lista &&
+    ((esVistaCreada(vista) && !elementoDe(vista)) || (vista.startsWith('informacion_tabla_') && !infoTabla))
+  // "Usuarios" sin ser administrador (p. ej. al cerrar sesión): a la portada
+  const sinPermiso = vista === 'usuarios' && !admin
+  useEffect(() => {
+    if (vistaPerdida || sinPermiso) setVista('inicio')
+  }, [vistaPerdida, sinPermiso])
 
   // Con sesión, la barra fija del editor ocupa la esquina superior: las pantallas bajan para no quedar debajo
   useEffect(() => {
@@ -91,10 +294,39 @@ function App() {
     const editable = editor !== null
     // Orden, nombres, colores y título de un menú y, para editores, el "Modo editor"
     const menu = (clave: string) => ({
+      // Botones originales del menú (los ocultos los quita Bienvenida)
+      opciones: fijos(clave).map((b) => ({ titulo: b.titulo, onAbrir: ir(b.vista), contenido: b.contenido })),
       orden: disposicion.orden(clave),
       personalizacion: disposicion.personalizacion(clave),
+      ocultos: disposicion.ocultos(clave),
+      // Botones creados en este menú
+      extras: creados.elementos
+        .filter((e) => e.menu === clave)
+        .map((e) => ({
+          titulo: e.nombre,
+          onAbrir: ir(vistaDe(e)),
+          onEliminar: async () => {
+            await eliminarElemento(e.id)
+            await creados.recargar()
+            publicacion.revisar()
+          },
+        })),
       editor: editable
         ? {
+            onCrear: async (nombre: string, tipo: TipoElemento) => {
+              if (tipo === 'tabla') {
+                setNuevaTabla({ menu: clave, nombre })
+                setVista('crear_tabla')
+                return
+              }
+              await crearElemento(clave, nombre, tipo)
+              await creados.recargar()
+              publicacion.revisar()
+            },
+            onOcultar: async (titulo: string, ocultar: boolean) => {
+              await disposicion.ocultar(clave, titulo, ocultar)
+              publicacion.revisar()
+            },
             onGuardarOrden: async (claves: string[] | null) => {
               await disposicion.guardarOrden(clave, claves)
               publicacion.revisar()
@@ -113,7 +345,7 @@ function App() {
         <PanelRegistros
           key={vista}
           titulo={titulo}
-          modulo={modulo}
+          modulo={conPropias(vista, modulo, 'riesgos')}
           onVolver={ir('riesgos')}
           editable={editable}
           onCambio={publicacion.revisar}
@@ -127,7 +359,7 @@ function App() {
         <PanelRegistros
           key={vista}
           titulo={titulo}
-          modulo={modulo}
+          modulo={conPropias(vista, modulo, 'aspectos_ambientales')}
           onVolver={ir('ambiental')}
           editable={editable}
           onCambio={publicacion.revisar}
@@ -147,21 +379,125 @@ function App() {
       )
     }
 
+    if (vista === 'crear_tabla' && editable && nuevaTabla) {
+      return (
+        <DisenadorTabla
+          tablas={creados.tablas}
+          menu={nuevaTabla.menu}
+          nombreInicial={nuevaTabla.nombre}
+          onVolver={ir(nuevaTabla.menu as Vista)}
+          onCreada={async (id) => {
+            // Primero la lista al día: si no, la tabla nueva aún "no existe" y se regresaría a la portada
+            await creados.recargar()
+            publicacion.revisar()
+            setVista(`tabla_${id}`)
+          }}
+        />
+      )
+    }
+
+    // Editar la estructura de una matriz original
+    if (vista.startsWith('estructura_matriz_') && editable) {
+      const matriz = vista.slice('estructura_matriz_'.length) as MatrizEditable
+      return (
+        <DisenadorTabla
+          key={vista}
+          tablas={creados.tablas}
+          matriz={matriz}
+          encabezados={encabezadosDe(MODULO_MATRIZ[matriz])}
+          originales={creados.matrices.originales[matriz] ?? []}
+          propias={creados.matrices.columnas[matriz] ?? []}
+          onVolver={ir(MENU_MATRIZ[matriz])}
+          onGuardada={async () => {
+            await creados.recargar()
+            setVista(MENU_MATRIZ[matriz])
+          }}
+        />
+      )
+    }
+
+    // Editar la estructura de una tabla creada
+    if (vista.startsWith('estructura_') && editable) {
+      const t = creados.tablas.find((x) => `estructura_${x.id}` === vista)
+      if (!t) return <p className="cargando-pantalla">Cargando…</p>
+      return (
+        <DisenadorTabla
+          key={vista}
+          tablas={creados.tablas}
+          tabla={t}
+          onVolver={ir(`tabla_${t.id}`)}
+          onGuardada={async () => {
+            await creados.recargar()
+            publicacion.revisar()
+            setVista(`tabla_${t.id}`)
+          }}
+        />
+      )
+    }
+
+    // Información Visual de una tabla creada (todos; el editor ve su borrador)
+    if (vista.startsWith('informacion_tabla_')) {
+      if (!infoTabla) return <p className="cargando-pantalla">Cargando…</p>
+      return (
+        <InformacionTabla
+          key={vista}
+          tabla={infoTabla}
+          tablas={creados.tablas}
+          publicados={!editable}
+          onVolver={ir(`tabla_${infoTabla.id}`)}
+        />
+      )
+    }
+
+    if (esVistaCreada(vista)) {
+      const e = elementoDe(vista)
+      if (!e) return <p className="cargando-pantalla">Cargando…</p>
+      const volver = ir(e.menu as Vista)
+      if (e.tipo === 'menu') {
+        return <Bienvenida key={vista} {...menu(vista)} titulo={e.nombre} onVolver={volver} />
+      }
+      if (e.tipo === 'archivo') {
+        return (
+          <DocumentoArchivo
+            key={vista}
+            documento={documentoDe(e)}
+            onVolver={volver}
+            editable={editable}
+            onCambio={publicacion.revisar}
+          />
+        )
+      }
+      const t = creados.tablas.find((x) => x.id === e.tablaId)
+      const modulo = e.tablaId === null ? undefined : modulosTablas.get(e.tablaId)
+      if (!t || !modulo) return <p className="cargando-pantalla">Cargando…</p>
+      return (
+        <PanelRegistros
+          key={vista}
+          titulo={t.nombre}
+          modulo={modulo}
+          onVolver={volver}
+          editable={editable}
+          onCambio={publicacion.revisar}
+        />
+      )
+    }
+
+    const criterios = criteriosDeVista(vista)
+    if (criterios) {
+      return (
+        <CriteriosEvaluacion
+          key={vista}
+          definicion={criterios}
+          onVolver={ir(MENU_CRITERIOS[criterios.clave])}
+          editable={editable}
+        />
+      )
+    }
+
     // Certificados → norma → idioma (Inglés / Español / Portugués) → su archivo
     const norma = normaDeMenu(vista)
     if (norma) {
-      return (
-        <Bienvenida
-          key={vista}
-          {...menu(vista)}
-          titulo={NORMAS[norma]}
-          onVolver={ir('certificados')}
-          opciones={(Object.keys(IDIOMAS) as Idioma[]).map((i) => ({
-            titulo: IDIOMAS[i],
-            onAbrir: ir(claveCertificado(norma, i)),
-          }))}
-        />
-      )
+      return <Bienvenida key={vista} {...menu(vista)} titulo={NORMAS[norma]} onVolver={ir('certificados')} />
     }
 
     if (esMatrizOportunidades(vista)) {
@@ -170,7 +506,7 @@ function App() {
         <PanelRegistros
           key={vista}
           titulo={`Evaluación de Oportunidades · ${titulo}`}
-          modulo={modulo}
+          modulo={conPropias(vista, modulo, 'oportunidades')}
           onVolver={ir('oportunidades_menu')}
           editable={editable}
           onCambio={publicacion.revisar}
@@ -180,15 +516,7 @@ function App() {
 
     switch (vista) {
       case 'certificados':
-        return (
-          <Bienvenida
-            key="certificados"
-            {...menu('certificados')}
-            titulo="Certificados"
-            onVolver={ir('inicio')}
-            opciones={(Object.keys(NORMAS) as Norma[]).map((n) => ({ titulo: NORMAS[n], onAbrir: ir(menuNorma(n)) }))}
-          />
-        )
+        return <Bienvenida key="certificados" {...menu('certificados')} titulo="Certificados" onVolver={ir('inicio')} />
       case 'informacion':
         return <InformacionRiesgos onVolver={ir('riesgos')} publicados={!editable} />
       case 'riesgos':
@@ -198,11 +526,11 @@ function App() {
             {...menu('riesgos')}
             titulo="Matriz de Riesgos"
             onVolver={ir('inicio')}
-            opciones={(Object.keys(MATRICES_RIESGOS) as MatrizRiesgos[]).map((v) => ({
-              titulo: MATRICES_RIESGOS[v].titulo,
-              onAbrir: ir(v),
-            }))}
-            secundarias={[{ titulo: 'Información Visual', onAbrir: ir('informacion') }]}
+            secundarias={[
+              { titulo: 'Información Visual', onAbrir: ir('informacion') },
+              { titulo: CRITERIOS_EVALUACION, onAbrir: ir('criterios_riesgos') },
+              ...(editable ? [{ titulo: EDITAR_ESTRUCTURA, onAbrir: ir('estructura_matriz_riesgos') }] : []),
+            ]}
           />
         )
       case 'ambiental':
@@ -212,11 +540,13 @@ function App() {
             {...menu('ambiental')}
             titulo="Matriz de Aspectos e Impactos Ambientales"
             onVolver={ir('inicio')}
-            opciones={(Object.keys(MATRICES_ASPECTOS) as MatrizAspectos[]).map((v) => ({
-              titulo: MATRICES_ASPECTOS[v].titulo,
-              onAbrir: ir(v),
-            }))}
-            secundarias={[{ titulo: 'Información Visual', onAbrir: ir('informacion_aspectos') }]}
+            secundarias={[
+              { titulo: 'Información Visual', onAbrir: ir('informacion_aspectos') },
+              { titulo: CRITERIOS_EVALUACION, onAbrir: ir('criterios_aspectos') },
+              ...(editable
+                ? [{ titulo: EDITAR_ESTRUCTURA, onAbrir: ir('estructura_matriz_aspectos_ambientales') }]
+                : []),
+            ]}
           />
         )
       case 'informacion_aspectos':
@@ -228,28 +558,25 @@ function App() {
             {...menu('oportunidades_menu')}
             titulo="Evaluación de Oportunidades"
             onVolver={ir('inicio')}
-            opciones={(Object.keys(MATRICES_OPORTUNIDADES) as MatrizOportunidades[]).map((v) => ({
-              titulo: MATRICES_OPORTUNIDADES[v].titulo,
-              onAbrir: ir(v),
-            }))}
-            secundarias={[{ titulo: 'Información Visual', onAbrir: ir('informacion_oportunidades') }]}
+            secundarias={[
+              { titulo: 'Información Visual', onAbrir: ir('informacion_oportunidades') },
+              { titulo: CRITERIOS_EVALUACION, onAbrir: ir('criterios_oportunidades') },
+              ...(editable ? [{ titulo: EDITAR_ESTRUCTURA, onAbrir: ir('estructura_matriz_oportunidades') }] : []),
+            ]}
           />
         )
       case 'informacion_oportunidades':
         return <InformacionOportunidades onVolver={ir('oportunidades_menu')} publicados={!editable} />
+      case 'usuarios':
+        return admin && editor ? <Usuarios yo={editor} onVolver={ir('inicio')} /> : null
       default:
         return (
           <Bienvenida
             key="inicio"
             {...menu('inicio')}
             titulo="Sistema de Gestión Integral"
-            opciones={[
-              { titulo: 'Matriz de Riesgos', onAbrir: ir('riesgos') },
-              { titulo: 'Evaluación de Oportunidades', onAbrir: ir('oportunidades_menu') },
-              { titulo: 'Matriz de Aspectos e Impactos Ambientales', onAbrir: ir('ambiental') },
-              ...DOCUMENTOS_PORTADA.map((d) => ({ titulo: DOCUMENTOS[d].titulo, onAbrir: ir(d) })),
-              { titulo: 'Certificados', onAbrir: ir('certificados') },
-            ]}
+            // Solo administradores: debajo de la línea, la administración de usuarios
+            secundarias={admin ? [{ titulo: 'Usuarios', onAbrir: ir('usuarios') }] : undefined}
           />
         )
     }

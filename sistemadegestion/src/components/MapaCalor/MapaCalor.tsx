@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { claseNivel } from '../../utils/nivel'
+import { nombreNivel } from '../../utils/nivel'
 import type { Escala, Nivel } from '../../types/registros'
 import './MapaCalor.css'
 
@@ -50,14 +50,14 @@ function MapaCalor({ ejeY, ejeX, nivel, conteo, singular, plural }: Props) {
             {columnas.map((x) => {
               const n = nivel(y.numero, x.numero)
               const total = conteo(y.numero, x.numero)
-              const nombreNivel = n?.descripcion.split(':')[0] ?? 'Sin nivel'
+              const nombre = n ? nombreNivel(n.descripcion) : 'Sin nivel'
               return (
                 <span
                   key={x.numero}
                   role="cell"
                   className={total ? 'mapa-calor-celda con-riesgos' : 'mapa-calor-celda'}
-                  style={n ? ({ '--celda': `var(--nivel-${claseNivel(n.descripcion)})` } as CSSProperties) : undefined}
-                  title={`${inicialY}${y.numero} × ${inicialX}${x.numero} · nivel ${n?.valor ?? '—'} (${nombreNivel}): ${total} ${total === 1 ? singular : plural}`}
+                  style={n ? ({ '--celda': n.color } as CSSProperties) : undefined}
+                  title={`${inicialY}${y.numero} × ${inicialX}${x.numero} · nivel ${n?.valor ?? '—'} (${nombre}): ${total} ${total === 1 ? singular : plural}`}
                 >
                   {total || ''}
                 </span>

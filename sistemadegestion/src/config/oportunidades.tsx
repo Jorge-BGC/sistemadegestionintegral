@@ -25,6 +25,23 @@ import type {
 
 const campo = camposDe<BorradorOportunidad, CatalogosOportunidadesProceso>()
 
+// Nombres de los campos en el historial de cambios (los mismos encabezados de la tabla)
+const ETIQUETAS: Record<string, string> = {
+  enfoque: 'Enfoque',
+  proceso: 'Proceso',
+  fecha_incorporacion: 'Fecha de Incorporación',
+  antecedentes: 'Antecedentes',
+  origen: 'Origen',
+  riesgo_id: 'Riesgo relacionado',
+  aspecto_id: 'Aspecto relacionado',
+  oportunidad: '¿Cuál es la Oportunidad?',
+  beneficios: 'Impacto Positivo Esperado (beneficios)',
+  impacto: 'Impacto',
+  tiempo: 'Tiempo de Implementación',
+  folio: 'Folio asignado (en caso que se tome la oportunidad)',
+  vigencia: 'Vigencia de OP',
+}
+
 const nivel = (cat: CatalogosOportunidadesProceso, i: number | null, t: number | null) =>
   calcularNivel(cat.matriz, cat.evaluacion, i, t)
 
@@ -46,6 +63,7 @@ export const crearModuloOportunidades = (
   nombre: 'oportunidad',
   textoVacio: 'No hay oportunidades registradas. Usa el botón + para agregar una.',
   ...tablaOportunidades(proceso),
+  etiquetas: ETIQUETAS,
   cargarCatalogos: (publicados) => cargarCatalogosOportunidadesProceso(proceso, areaAspectos, publicados),
   vacio: () => ({ ...borradorOportunidadVacio(), proceso }),
   aBorrador: aBorradorOportunidad,
@@ -99,7 +117,12 @@ export const crearModuloOportunidades = (
           titulo: 'Riesgo y/o Aspecto Relacionado',
           className: 'col-media',
           ver: (o, cat) => (
-            <RelacionOportunidad riesgoId={o.riesgo_id} aspectoId={o.aspecto_id} riesgos={cat.riesgos} aspectos={cat.aspectos} />
+            <RelacionOportunidad
+              riesgoId={o.riesgo_id}
+              aspectoId={o.aspecto_id}
+              riesgos={cat.riesgos}
+              aspectos={cat.aspectos}
+            />
           ),
           // Sin texto libre: se elige en el modal (riesgos y aspectos del mismo proceso)
           editar: (b, cambiar, cat) => (

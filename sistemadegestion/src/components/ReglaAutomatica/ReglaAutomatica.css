@@ -1,0 +1,65 @@
+.regla-automatica {
+  margin-top: 12px;
+}
+
+.regla-automatica-nota {
+  margin: 0 0 10px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.regla-automatica table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.regla-automatica th,
+.regla-automatica td {
+  border: 1px solid var(--border);
+  padding: 8px 12px;
+  vertical-align: middle;
+}
+
+.regla-automatica th {
+  background: var(--group-bg);
+  color: var(--text-h);
+  font-weight: 600;
+}
+
+.regla-automatica-nivel {
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--text-h);
+}
+
+.regla-automatica b {
+  color: var(--text-h);
+  font-variant-numeric: tabular-nums;
+}
+
+.regla-automatica input {
+  width: 4.2em;
+  margin: 0 2px;
+  padding: 3px 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text-h);
+  font: inherit;
+  font-weight: 700;
+  text-align: center;
+}
+
+.regla-automatica input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+/* Nivel nuevo sin su regla todavía */
+.regla-automatica input.falta {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg));
+}

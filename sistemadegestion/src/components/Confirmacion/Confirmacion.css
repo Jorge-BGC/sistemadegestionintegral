@@ -5,6 +5,24 @@
   color: var(--text-h);
 }
 
+.confirmacion-mensaje p {
+  margin: 0 0 10px;
+}
+
+.confirmacion-mensaje ul {
+  margin: 0 0 10px;
+  padding-left: 20px;
+  font-size: 14px;
+}
+
+.confirmacion-mensaje li + li {
+  margin-top: 4px;
+}
+
+.confirmacion-mensaje > :last-child {
+  margin-bottom: 0;
+}
+
 .confirmacion-pie {
   display: flex;
   justify-content: flex-end;

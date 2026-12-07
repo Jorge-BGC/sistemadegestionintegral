@@ -21,6 +21,8 @@ type Props<R extends Registro, B, C> = {
   cambiar: Cambiar<B>
   onEditar: (r: R) => void
   onBorrar: (r: R) => void
+  // Historial de un registro (solo si el módulo tiene historial)
+  onHistorial?: (r: R) => void
   onGuardar: () => void
   onCancelar: () => void
 }
@@ -41,6 +43,7 @@ function TablaRegistros<R extends Registro, B, C>({
   cambiar,
   onEditar,
   onBorrar,
+  onHistorial,
   onGuardar,
   onCancelar,
 }: Props<R, B, C>) {
@@ -83,7 +86,11 @@ function TablaRegistros<R extends Registro, B, C>({
                     {g.titulo}
                   </th>
                 ))}
-                {editable && <th rowSpan={2} className="grupo acciones-th">Acciones</th>}
+                {editable && (
+                  <th rowSpan={2} className="grupo acciones-th">
+                    Acciones
+                  </th>
+                )}
               </tr>
             )}
             <tr>
@@ -96,12 +103,16 @@ function TablaRegistros<R extends Registro, B, C>({
           <tbody>
             {cargando && (
               <tr>
-                <td colSpan={totalColumnas} className="centro vacio">Cargando…</td>
+                <td colSpan={totalColumnas} className="centro vacio">
+                  Cargando…
+                </td>
               </tr>
             )}
             {cat && registros.length === 0 && editando !== NUEVO && (
               <tr>
-                <td colSpan={totalColumnas} className="centro vacio">{textoVacio}</td>
+                <td colSpan={totalColumnas} className="centro vacio">
+                  {textoVacio}
+                </td>
               </tr>
             )}
             {cat &&
@@ -120,6 +131,7 @@ function TablaRegistros<R extends Registro, B, C>({
                     bloqueada={editando !== null}
                     onEditar={onEditar}
                     onBorrar={onBorrar}
+                    onHistorial={onHistorial}
                   />
                 ),
               )}

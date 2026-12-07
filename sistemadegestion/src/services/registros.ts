@@ -11,6 +11,8 @@ export function tablaRegistros<R, I extends object>(
   filtro: Record<string, string> = {},
 ) {
   return {
+    // De dónde sale el historial de cambios de estos registros
+    historial: { tabla, filtro },
     listar: async (publicados: boolean): Promise<R[]> => {
       const origen = publicados ? `${tabla}_publicados` : tabla
       const { data, error } = await supabase.from(origen).select(columnas).match(filtro).order('id')
@@ -18,22 +20,24 @@ export function tablaRegistros<R, I extends object>(
       return data as unknown as R[]
     },
     crear: async (datos: I): Promise<R> => {
-      const { data, error } = await supabase.from(tabla).insert({ ...datos, ...filtro }).select(columnas).single()
-      if (error) throw new Error(error.message)
-      return data as unknown as R
-    },
-    actualizar: async (id: number, datos: I): Promise<R> => {
       const { data, error } = await supabase
         .from(tabla)
-        .update(datos)
-        .eq('id', id)
+        .insert({ ...datos, ...filtro })
         .select(columnas)
         .single()
       if (error) throw new Error(error.message)
       return data as unknown as R
     },
+    actualizar: async (id: number, datos: I): Promise<R> => {
+      const { data, error } = await supabase.from(tabla).update(datos).eq('id', id).select(columnas).single()
+      if (error) throw new Error(error.message)
+      return data as unknown as R
+    },
     borrar: async (id: number) => {
       const { error } = await supabase.from(tabla).delete().eq('id', id)
+      // Llave foránea: una tabla creada (columna "Relación con…") apunta a este registro
+      if (error?.code === '23503')
+        throw new Error('un registro de otra tabla está relacionado con este. Quita esa relación primero.')
       if (error) throw new Error(error.message)
     },
   }

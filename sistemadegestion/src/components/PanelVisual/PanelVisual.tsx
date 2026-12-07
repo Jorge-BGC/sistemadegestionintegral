@@ -12,7 +12,8 @@ type Props = {
   onVolver: () => void
   // Modo lectura: lo publicado; editor: su borrador
   publicados: boolean
-  filtro: {
+  // Sin filtro: solo el panel (p. ej. una tabla creada sin columnas de lista)
+  filtro?: {
     etiqueta: string
     todos: string // texto de la opción "todos": "Todos los procesos"
     valor: string // '' = todos
@@ -29,23 +30,26 @@ type Props = {
 // Esqueleto de un panel de Información Visual: encabezado con filtro, contexto y estados de carga.
 // Dentro, los hijos usan .panel-visual-indicadores y .panel-visual-par para acomodarse.
 function PanelVisual({ matriz, onVolver, publicados, filtro, error, cargando, vacio, children }: Props) {
-  const elegido = filtro.opciones.find((o) => o.valor === filtro.valor)?.etiqueta
+  const elegido = filtro?.opciones.find((o) => o.valor === filtro.valor)?.etiqueta
 
   return (
     <main className="dashboard panel-visual">
       <Encabezado titulo="Información Visual" inicio={<BotonIcono icono="atras" titulo="Volver" onClick={onVolver} />}>
-        <div className="panel-visual-filtro">
-          <CampoSelect
-            valor={filtro.valor}
-            opciones={filtro.opciones}
-            onChange={filtro.onChange}
-            etiqueta={filtro.etiqueta}
-            vacio={filtro.todos}
-          />
-        </div>
+        {filtro && (
+          <div className="panel-visual-filtro">
+            <CampoSelect
+              valor={filtro.valor}
+              opciones={filtro.opciones}
+              onChange={filtro.onChange}
+              etiqueta={filtro.etiqueta}
+              vacio={filtro.todos}
+            />
+          </div>
+        )}
       </Encabezado>
       <p className="panel-visual-contexto">
-        {matriz} · {elegido ?? filtro.todos}
+        {matriz}
+        {filtro && ` · ${elegido ?? filtro.todos}`}
         {!publicados && (
           <span className="panel-visual-borrador">Borrador del editor (incluye cambios sin publicar)</span>
         )}

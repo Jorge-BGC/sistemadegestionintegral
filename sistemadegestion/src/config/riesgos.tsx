@@ -6,13 +6,9 @@ import RecurrenciaRiesgo from '../components/RecurrenciaRiesgo/RecurrenciaRiesgo
 import SinValor from '../components/SinValor/SinValor'
 import ValorAutomatico from '../components/ValorAutomatico/ValorAutomatico'
 import { camposDe, verEscala } from './campos'
+import { reglaProbabilidad } from './criterios'
 import { cargarCatalogosRiesgos, tablaRiesgos } from '../services/riesgos'
-import {
-  aBorradorRiesgo,
-  aDatosRiesgo,
-  borradorRiesgoVacio,
-  faltantesRiesgo,
-} from '../utils/borradorRiesgo'
+import { aBorradorRiesgo, aDatosRiesgo, borradorRiesgoVacio, faltantesRiesgo } from '../utils/borradorRiesgo'
 import { accionesCerradas } from '../utils/acciones'
 import { formatoFecha } from '../utils/fecha'
 import { aNumero } from '../utils/lista'
@@ -24,14 +20,37 @@ const EFECTIVIDADES = ['Efectivo', 'No Efectivo', 'En Proceso']
 
 const campo = camposDe<BorradorRiesgo, CatalogosRiesgos>()
 
-// P automática (migraciones 20261126000000 y 20261127010000): con ocurrencias, 5 mientras las acciones
-// estén abiertas; desde el cierre de acciones baja sola. Sin ocurrencias, la capturada a mano.
-const EXPLICACION_P =
-  'Ocurrencias: "¿Se materializó?" del riesgo, aspectos ambientales relacionados como "ya se materializó" y sus materializaciones. ' +
-  'Con acciones abiertas se queda en 5. Al cerrar las acciones (columna Folio) baja sola contando desde el cierre: ' +
-  '5 el primer mes, 4 hasta los 3 meses, 3 hasta los 6, 2 hasta el año y 1 después. ' +
-  'Cuando baja de 5, la efectividad pasa sola a "Efectivo". ' +
-  'Si se borran las ocurrencias, vuelve a la probabilidad capturada a mano.'
+// Nombres de los campos en el historial de cambios (los mismos encabezados de la tabla)
+const ETIQUETAS: Record<string, string> = {
+  proceso: 'Proceso',
+  fecha_incorporacion: 'Fecha de incorporación',
+  tipo_riesgo: 'Tipo de riesgo',
+  fuente_actividad: 'Fuente / Actividad',
+  evento_riesgo: 'Evento / Riesgo',
+  causa: 'Causa',
+  consecuencia_impacto: 'Consecuencia / Impacto',
+  controles: 'Control',
+  severidad: 'Severidad',
+  probabilidad: 'Probabilidad',
+  folio: 'Folio (acciones)',
+  efectividad: 'Efectividad en el Periodo',
+  fecha_ocurrencia: 'Fecha de ocurrencia',
+  acciones_cerradas: 'Acciones cerradas',
+}
+
+// P automática (migraciones 20261126000000, 20261127010000 y 20261202010000): con ocurrencias, el nivel más
+// alto mientras las acciones estén abiertas; desde el cierre de acciones baja sola. Sin ocurrencias, la
+// capturada a mano. Los meses de cada nivel se ajustan en "Criterios de evaluación" (probabilidad_riesgo.meses)
+function explicacionP(cat: CatalogosRiesgos) {
+  const maxima = cat.probabilidad.at(-1)?.numero ?? 5
+  return (
+    'Ocurrencias: "¿Se materializó?" del riesgo, aspectos ambientales relacionados como "ya se materializó" y sus materializaciones. ' +
+    `Con acciones abiertas se queda en ${maxima}. Al cerrar las acciones (columna Folio) baja sola contando desde el cierre: ` +
+    `${reglaProbabilidad(cat.probabilidad)}. ` +
+    `Cuando baja de ${maxima}, la efectividad pasa sola a "Efectivo". ` +
+    'Si se borran las ocurrencias, vuelve a la probabilidad capturada a mano.'
+  )
+}
 const detalleP = (r: Pick<Riesgo, 'acciones_cerradas' | 'fecha_ocurrencia'>) =>
   accionesCerradas(r) && r.acciones_cerradas
     ? `Automática · acciones cerradas ${formatoFecha(r.acciones_cerradas)}`
@@ -49,6 +68,7 @@ export const crearModuloRiesgos = (
   nombre: 'riesgo',
   textoVacio: 'No hay riesgos registrados. Usa el botón + para agregar uno.',
   ...tablaRiesgos(proceso),
+  etiquetas: ETIQUETAS,
   cargarCatalogos: (publicados) => cargarCatalogosRiesgos(proceso, tablaActividades, publicados),
   vacio: () => ({ ...borradorRiesgoVacio(), proceso }),
   aBorrador: aBorradorRiesgo,
@@ -146,7 +166,7 @@ export const crearModuloRiesgos = (
           // sin fecha se elige a mano
           ver: (r, cat) =>
             r.fecha_ocurrencia ? (
-              <ValorAutomatico detalle={detalleP(r)} explicacion={EXPLICACION_P}>
+              <ValorAutomatico detalle={detalleP(r)} explicacion={explicacionP(cat)}>
                 {verEscala(cat.probabilidad, r.probabilidad)}
               </ValorAutomatico>
             ) : (
@@ -155,8 +175,11 @@ export const crearModuloRiesgos = (
           editar: (b, cambiar, cat) =>
             b.fecha_ocurrencia ? (
               <ValorAutomatico
-                detalle={detalleP({ fecha_ocurrencia: b.fecha_ocurrencia, acciones_cerradas: b.acciones_cerradas || null })}
-                explicacion={EXPLICACION_P}
+                detalle={detalleP({
+                  fecha_ocurrencia: b.fecha_ocurrencia,
+                  acciones_cerradas: b.acciones_cerradas || null,
+                })}
+                explicacion={explicacionP(cat)}
               >
                 {verEscala(cat.probabilidad, Number(b.probabilidad))}
               </ValorAutomatico>

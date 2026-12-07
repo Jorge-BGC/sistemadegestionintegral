@@ -1,5 +1,5 @@
 import Leyenda from '../Leyenda/Leyenda'
-import { porcentaje } from '../../utils/graficas'
+import { colorCss, porcentaje } from '../../utils/graficas'
 import type { Segmento } from '../../types/graficas'
 import './BarraProporcion.css'
 
@@ -18,7 +18,7 @@ function BarraProporcion({ segmentos, total }: Props) {
           .map((s) => (
             <span
               key={s.clave}
-              style={{ flexGrow: s.valor, background: `var(${s.color})` }}
+              style={{ flexGrow: s.valor, background: colorCss(s.color) }}
               title={`${s.etiqueta}: ${s.valor} (${porcentaje(s.valor, total)}%)`}
             />
           ))}

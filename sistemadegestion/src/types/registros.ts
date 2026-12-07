@@ -8,18 +8,29 @@ export type Escala = {
   numero: number
   valor: string
   descripcion: string
+  // Regla automática guardada en la escala (migración 20261202010000):
+  // Probabilidad de riesgos: el nivel aplica hasta estos meses desde el cierre de acciones (el más bajo: null)
+  meses?: number | null
+  // Frecuencia de aspectos: el nivel aplica hasta estas materializaciones en el periodo (el más alto: null)
+  hasta?: number | null
 }
 
 export type Rango = {
   min: number
   max: number
+  // "Extremo: Es necesario establecer acciones" (nombre del nivel antes de los dos puntos)
   descripcion: string
+  // Color oficial del nivel ("#ff0000")
+  color: string
+  // Cuenta para el indicador principal de la Información Visual (Requieren atención, Para abordar…)
+  destacado: boolean
 }
 
 // Resultado de cruzar dos escalas en una matriz y ubicarlo en un rango
 export type Nivel = {
   valor: number
   descripcion: string
+  color: string
 }
 
 // Valor de catálogo clasificado (Benéfico / Adverso); tipo null si aún no se clasificó
@@ -77,4 +88,16 @@ export type Modulo<R extends Registro, I, B, C> = {
   confirmarBorrado: (r: R) => string
   // Opcional: algo que va arriba de la tabla (p. ej. los pendientes del editor en riesgos)
   panel?: (cat: C, ctx: ContextoFila) => ReactNode
+  // Historial de cambios (migración 20261207000000): de qué tabla y matriz son los registros. Lo pone
+  // tablaRegistros; sin esto la pantalla no muestra historial.
+  historial?: OrigenHistorial
+  // Nombre visible de cada campo de la base en el historial ("evento_riesgo" → "Evento / Riesgo")
+  etiquetas?: Record<string, string>
+}
+
+export type OrigenHistorial = {
+  // Tabla del borrador: 'riesgos', 'tp_7'…
+  tabla: string
+  // La matriz dentro de la tabla (p. ej. { proceso: 'TI' }); vacío = toda la tabla
+  filtro: Record<string, string>
 }

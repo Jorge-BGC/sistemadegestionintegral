@@ -13,6 +13,7 @@ type Props<R extends Registro, B, C> = {
   bloqueada: boolean
   onEditar: (r: R) => void
   onBorrar: (r: R) => void
+  onHistorial?: (r: R) => void
 }
 
 function FilaRegistro<R extends Registro, B, C>({
@@ -25,6 +26,7 @@ function FilaRegistro<R extends Registro, B, C>({
   bloqueada,
   onEditar,
   onBorrar,
+  onHistorial,
 }: Props<R, B, C>) {
   return (
     <tr className="fila-registro">
@@ -34,23 +36,32 @@ function FilaRegistro<R extends Registro, B, C>({
         </td>
       ))}
       {editable && (
-      <CeldaAcciones>
-        <BotonIcono
-          icono="editar"
-          titulo="Editar"
-          etiqueta={`Editar ${nombre} ${registro.id}`}
-          disabled={bloqueada}
-          onClick={() => onEditar(registro)}
-        />
-        <BotonIcono
-          icono="borrar"
-          titulo="Borrar"
-          etiqueta={`Borrar ${nombre} ${registro.id}`}
-          variante="borrar"
-          disabled={bloqueada}
-          onClick={() => onBorrar(registro)}
-        />
-      </CeldaAcciones>
+        <CeldaAcciones>
+          <BotonIcono
+            icono="editar"
+            titulo="Editar"
+            etiqueta={`Editar ${nombre} ${registro.id}`}
+            disabled={bloqueada}
+            onClick={() => onEditar(registro)}
+          />
+          {onHistorial && (
+            <BotonIcono
+              icono="reloj"
+              titulo="Historial"
+              etiqueta={`Historial de ${nombre} ${registro.id}`}
+              disabled={bloqueada}
+              onClick={() => onHistorial(registro)}
+            />
+          )}
+          <BotonIcono
+            icono="borrar"
+            titulo="Borrar"
+            etiqueta={`Borrar ${nombre} ${registro.id}`}
+            variante="borrar"
+            disabled={bloqueada}
+            onClick={() => onBorrar(registro)}
+          />
+        </CeldaAcciones>
       )}
     </tr>
   )

@@ -1,0 +1,425 @@
+import type { ReactNode } from 'react'
+import CampoBuscable from '../components/CampoBuscable/CampoBuscable'
+import CampoEntrada from '../components/CampoEntrada/CampoEntrada'
+import CampoFecha from '../components/CampoFecha/CampoFecha'
+import CampoSelect from '../components/CampoSelect/CampoSelect'
+import type { OpcionSelect } from '../components/CampoSelect/CampoSelect'
+import NivelRiesgo from '../components/NivelRiesgo/NivelRiesgo'
+import SinValor from '../components/SinValor/SinValor'
+import { tablaRegistros } from '../services/registros'
+import { supabase } from '../services/supabase'
+import { tablaFisica } from '../services/tablas'
+import { calcularFila } from '../utils/calculos'
+import type { Conteos, ValorCalculado } from '../utils/calculos'
+import { formatoFecha } from '../utils/fecha'
+import type { Columna, ContextoFila, Grupo, Modulo, Registro } from '../types/registros'
+import type {
+  ColumnaOriginal,
+  ColumnaPersonalizada,
+  MatrizEditable,
+  RegistroLibre,
+  TablaPersonalizada,
+  TipoColumna,
+} from '../types/tablas'
+
+// Una tabla creada desde el sitio se muestra y se captura con el mismo panel que las matrices
+// (PanelRegistros): aquí se arma su Modulo a partir de su definición (columnas, tipos, obligatorias,
+// relaciones). Las columnas archivadas no se muestran.
+
+type Borrador = Record<string, string>
+type Datos = Record<string, string | number | boolean | null>
+// relaciones: opciones de cada columna de relación (por su campo "c<id>"), los registros de la tabla a la que
+// apunta. conteos: para cada calculada de conteo, cuántos registros de la otra tabla apuntan a cada uno.
+type Catalogos = { relaciones: Record<string, OpcionSelect[]>; conteos: Conteos }
+
+export const TIPOS_COLUMNA: { tipo: TipoColumna; nombre: string; ayuda: string }[] = [
+  { tipo: 'texto', nombre: 'Texto', ayuda: 'Cualquier texto' },
+  { tipo: 'numero', nombre: 'Número', ayuda: 'Cantidades, con decimales si hace falta' },
+  { tipo: 'fecha', nombre: 'Fecha', ayuda: 'Se elige en un calendario' },
+  { tipo: 'opciones', nombre: 'Lista de opciones', ayuda: 'Se elige una de las opciones que definas' },
+  { tipo: 'si_no', nombre: 'Sí / No', ayuda: 'Una respuesta de sí o no' },
+  { tipo: 'relacion', nombre: 'Relación con…', ayuda: 'Se elige un registro de otra tabla (o de una matriz)' },
+  { tipo: 'calculada', nombre: 'Calculada', ayuda: 'Se calcula sola a partir de otras columnas (no se captura)' },
+]
+
+// Matrices con las que se puede relacionar una tabla, y cómo se nombra cada uno de sus registros
+const MATRICES: Record<string, { nombre: string; columnas: string; etiqueta: (f: Record<string, unknown>) => string }> =
+  {
+    riesgos: {
+      nombre: 'Matriz de Riesgos',
+      columnas: 'id, proceso, evento_riesgo',
+      etiqueta: (f) => `${f.evento_riesgo} (${f.proceso})`,
+    },
+    oportunidades: {
+      nombre: 'Evaluación de Oportunidades',
+      columnas: 'id, proceso, oportunidad',
+      etiqueta: (f) => `${f.oportunidad} (${f.proceso})`,
+    },
+    aspectos_ambientales: {
+      nombre: 'Matriz de Aspectos e Impactos Ambientales',
+      columnas: 'id, proceso, aspecto',
+      etiqueta: (f) => `${f.aspecto} (${f.proceso})`,
+    },
+  }
+
+// Tablas con las que se puede relacionar una columna: las matrices y las tablas creadas
+export const destinosRelacion = (tablas: TablaPersonalizada[]) => [
+  ...Object.entries(MATRICES).map(([valor, m]) => ({ valor, etiqueta: m.nombre })),
+  ...tablas.map((t) => ({ valor: tablaFisica(t.id), etiqueta: t.nombre })),
+]
+
+const SI = 'Sí'
+const NO = 'No'
+const campo = (c: ColumnaPersonalizada) => `c${c.id}`
+const visibles = (t: TablaPersonalizada) => t.columnas.filter((c) => !c.archivada)
+
+// "12,5" o "12.5" → 12.5; null si no es un número
+function numero(t: string) {
+  const limpio = t.trim().replace(/\s/g, '').replace(',', '.')
+  if (limpio === '' || !/^-?\d+(\.\d+)?$/.test(limpio)) return null
+  return Number(limpio)
+}
+
+// Registros de la tabla a la que apunta una relación, como opciones "N. 3 · Aceite usado"
+async function registrosDe(destino: string, todas: TablaPersonalizada[], publicados: boolean): Promise<OpcionSelect[]> {
+  const matriz = MATRICES[destino]
+  const otra = todas.find((t) => tablaFisica(t.id) === destino)
+  // Lo que identifica a un registro de una tabla creada: su primera columna visible
+  const principal = otra ? visibles(otra)[0] : undefined
+  const columnas = matriz ? matriz.columnas : ['id', ...(principal ? [campo(principal)] : [])].join(', ')
+  const origen = publicados ? `${destino}_publicados` : destino
+  const { data, error } = await supabase.from(origen).select(columnas).order('id')
+  if (error) throw new Error(`Tabla relacionada: ${error.message}`)
+  return (data as unknown as Record<string, unknown>[]).map((f) => {
+    const texto = matriz ? matriz.etiqueta(f) : principal ? String(f[campo(principal)] ?? '') : ''
+    return { valor: String(f.id), etiqueta: texto ? `N. ${f.id} · ${texto}` : `N. ${f.id}` }
+  })
+}
+
+// Para cada calculada de conteo: cuántos registros de la otra tabla apuntan a cada registro de esta
+async function conteosDe(columnas: ColumnaPersonalizada[], publicados: boolean): Promise<Conteos> {
+  const conteos: Conteos = {}
+  for (const c of columnas) {
+    if (c.tipo !== 'calculada' || c.calculo?.tipo !== 'conteo') continue
+    const { tabla, columna } = c.calculo
+    const origen = publicados ? `${tabla}_publicados` : tabla
+    const { data, error } = await supabase.from(origen).select(columna)
+    if (error) throw new Error(`Conteo de «${c.nombre}»: ${error.message}`)
+    const cuenta = new Map<number, number>()
+    for (const f of data as unknown as Record<string, number | null>[]) {
+      const id = f[columna]
+      if (id !== null && id !== undefined) cuenta.set(id, (cuenta.get(id) ?? 0) + 1)
+    }
+    conteos[campo(c)] = cuenta
+  }
+  return conteos
+}
+
+// Relaciones y conteos de unas columnas (borrador para editores, publicados en lectura)
+async function catalogosDe(columnas: ColumnaPersonalizada[], todas: TablaPersonalizada[], publicados: boolean) {
+  const [relaciones, conteos] = await Promise.all([
+    Promise.all(
+      columnas
+        .filter((c) => c.tipo === 'relacion' && c.relacion)
+        .map(async (c) => [campo(c), await registrosDe(c.relacion!, todas, publicados)] as const),
+    ),
+    conteosDe(columnas, publicados),
+  ])
+  return { relaciones: Object.fromEntries(relaciones), conteos }
+}
+
+// Cómo se ve el valor de una calculada: número, fecha, texto o nivel (con su color)
+function verCalculado(v: ValorCalculado): ReactNode {
+  if (v === null || v === undefined || v === '') return <SinValor />
+  if (typeof v === 'object') return <NivelRiesgo nivel={{ valor: v.valor, descripcion: v.nombre, color: v.color }} />
+  if (typeof v === 'number') return v.toLocaleString('es-MX', { maximumFractionDigits: 6 })
+  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return formatoFecha(v)
+  return v
+}
+
+// Las columnas que se capturan (las calculadas no tienen dato propio)
+const capturables = (columnas: ColumnaPersonalizada[]) => columnas.filter((c) => c.tipo !== 'calculada')
+
+// Valores de un borrador (para la vista previa de las calculadas mientras se edita)
+const valoresDe = (columnas: ColumnaPersonalizada[], b: Borrador) =>
+  Object.fromEntries(capturables(columnas).map((c) => [campo(c), aValor(c, b[campo(c)] ?? '')]))
+
+function ver(c: ColumnaPersonalizada, v: unknown, cat: Catalogos): ReactNode {
+  if (v === null || v === undefined || v === '') return <SinValor />
+  switch (c.tipo) {
+    case 'numero':
+      return Number(v).toLocaleString('es-MX', { maximumFractionDigits: 6 })
+    case 'fecha':
+      return formatoFecha(String(v))
+    case 'si_no':
+      return v ? SI : NO
+    case 'relacion':
+      return cat.relaciones[campo(c)]?.find((o) => o.valor === String(v))?.etiqueta ?? `N. ${v}`
+    default:
+      return String(v)
+  }
+}
+
+function editar(c: ColumnaPersonalizada, b: Borrador, cambiar: (campo: string, valor: string) => void, cat: Catalogos) {
+  const k = campo(c)
+  switch (c.tipo) {
+    case 'fecha':
+      return <CampoFecha valor={b[k]} onChange={(v) => cambiar(k, v)} etiqueta={c.nombre} />
+    case 'opciones':
+      return (
+        <CampoSelect
+          valor={b[k]}
+          opciones={c.opciones.map((o) => ({ valor: o, etiqueta: o }))}
+          onChange={(v) => cambiar(k, v)}
+          etiqueta={c.nombre}
+        />
+      )
+    case 'si_no':
+      return (
+        <CampoSelect
+          valor={b[k]}
+          opciones={[SI, NO].map((o) => ({ valor: o, etiqueta: o }))}
+          onChange={(v) => cambiar(k, v)}
+          etiqueta={c.nombre}
+        />
+      )
+    case 'relacion':
+      return (
+        <CampoBuscable
+          valor={b[k]}
+          opciones={cat.relaciones[k] ?? []}
+          onChange={(v) => cambiar(k, v)}
+          etiqueta={c.nombre}
+          vacio="Escribe para buscar"
+        />
+      )
+    default:
+      return (
+        <CampoEntrada
+          valor={b[k]}
+          onChange={(v) => cambiar(k, v)}
+          etiqueta={c.nombre}
+          placeholder={c.tipo === 'numero' ? '0' : undefined}
+        />
+      )
+  }
+}
+
+// Lo guardado → texto del formulario
+function aTexto(c: ColumnaPersonalizada, v: unknown) {
+  if (v === null || v === undefined) return ''
+  if (c.tipo === 'si_no') return v ? SI : NO
+  return String(v)
+}
+
+// Texto del formulario → lo que se guarda (vacío = null)
+function aValor(c: ColumnaPersonalizada, t: string): string | number | boolean | null {
+  const limpio = t.trim()
+  if (limpio === '') return null
+  if (c.tipo === 'numero') return numero(limpio)
+  if (c.tipo === 'relacion') return Number(limpio)
+  if (c.tipo === 'si_no') return limpio === SI
+  return limpio
+}
+
+// Columna de la tabla para una columna definida desde el sitio. Las calculadas se muestran (también como vista
+// previa al editar) con su valor calculado a partir del registro; no se capturan.
+// todasLasColumnas: las de la tabla o matriz (para los cálculos). deCat: los catálogos de estas columnas.
+function columnaDe<R, B, C>(
+  c: ColumnaPersonalizada,
+  todasLasColumnas: ColumnaPersonalizada[],
+  deCat: (cat: C) => Catalogos,
+) {
+  const fila = (r: R) => r as unknown as Record<string, unknown>
+  if (c.tipo === 'calculada') {
+    return {
+      titulo: c.nombre,
+      className: 'centro',
+      ver: (r: R, cat: C) => verCalculado(calcularFila(todasLasColumnas, fila(r), deCat(cat).conteos)[campo(c)]),
+      editar: (b: B, _cambiar: (campo: keyof B, valor: string) => void, cat: C) => (
+        <span className="valor-calculado" title="Se calcula solo">
+          {verCalculado(
+            calcularFila(todasLasColumnas, valoresDe(todasLasColumnas, b as unknown as Borrador), deCat(cat).conteos)[
+              campo(c)
+            ],
+          )}
+        </span>
+      ),
+    }
+  }
+  return {
+    // Las obligatorias no se marcan: solo no se puede guardar el registro si les falta el dato
+    titulo: c.nombre,
+    className: c.tipo === 'numero' || c.tipo === 'si_no' || c.tipo === 'fecha' ? 'centro' : undefined,
+    ver: (r: R, cat: C) => ver(c, fila(r)[campo(c)], deCat(cat)),
+    editar: (b: B, cambiar: (campo: keyof B, valor: string) => void, cat: C) =>
+      editar(c, b as unknown as Borrador, (k, v) => cambiar(k as keyof B, v), deCat(cat)),
+  }
+}
+
+// todas: las tablas creadas (para nombrar los registros de las relaciones con otra tabla creada)
+// panel: lo que va arriba de la tabla (descripción y acciones de la tabla)
+export function moduloDeTabla(
+  t: TablaPersonalizada,
+  todas: TablaPersonalizada[],
+  panel?: (ctx: ContextoFila) => ReactNode,
+): Modulo<RegistroLibre, Datos, Borrador, Catalogos> {
+  const columnas = visibles(t)
+  const datos = capturables(columnas)
+  const registros = tablaRegistros<RegistroLibre, Datos>(tablaFisica(t.id), ['id', ...datos.map(campo)].join(', '))
+  const vacio = () => Object.fromEntries(datos.map((c) => [campo(c), '']))
+
+  return {
+    nombre: t.nombreRegistro,
+    textoVacio: `Todavía no hay registros en «${t.nombre}». Usa el botón + para agregar uno.`,
+    grupos: [
+      {
+        titulo: '',
+        columnas: [
+          { titulo: 'N.', className: 'centro col-n', ver: (r) => r.id, editar: () => <SinValor /> },
+          ...columnas.map((c) => columnaDe<RegistroLibre, Borrador, Catalogos>(c, t.columnas, (cat) => cat)),
+        ],
+      },
+    ],
+    sugerencias: () => [],
+    // Relaciones y conteos (borrador para editores, publicados en lectura)
+    cargarCatalogos: (publicados) => catalogosDe(columnas, todas, publicados),
+    historial: registros.historial,
+    // Historial: cada campo por el nombre de su columna (también las archivadas, por sus cambios viejos)
+    etiquetas: Object.fromEntries(t.columnas.map((c) => [campo(c), c.nombre])),
+    listar: registros.listar,
+    crear: registros.crear,
+    actualizar: registros.actualizar,
+    borrar: registros.borrar,
+    vacio,
+    aBorrador: (r) => Object.fromEntries(datos.map((c) => [campo(c), aTexto(c, r[campo(c)])])),
+    aDatos: (b) => Object.fromEntries(datos.map((c) => [campo(c), aValor(c, b[campo(c)] ?? '')])),
+    faltantes: (b) =>
+      datos.flatMap((c) => {
+        const texto = (b[campo(c)] ?? '').trim()
+        if (c.obligatoria && texto === '') return [c.nombre]
+        if (c.tipo === 'numero' && texto !== '' && numero(texto) === null) return [`${c.nombre} (con un número)`]
+        return []
+      }),
+    confirmarBorrado: (r) => `¿Borrar el registro N. ${r.id} de «${t.nombre}»?`,
+    panel: panel ? (_cat, ctx) => panel(ctx) : undefined,
+  }
+}
+
+// ───────────── Matrices originales con columnas propias ─────────────
+
+// Matrices con estructura editable: su nombre y las columnas originales que se pueden ocultar (las mismas que
+// acepta la base en matriz_ocultables: no alimentan cálculos, Información Visual ni relaciones, ni son obligatorias)
+export const MATRICES_EDITABLES: Record<MatrizEditable, { nombre: string; ocultables: string[] }> = {
+  riesgos: {
+    nombre: 'Matriz de Riesgos',
+    ocultables: ['Fecha de incorporación', 'Fuente / Actividad', 'Causa', 'Consecuencia / Impacto', 'Control'],
+  },
+  oportunidades: { nombre: 'Evaluación de Oportunidades', ocultables: ['Antecedentes'] },
+  aspectos_ambientales: {
+    nombre: 'Matriz de Aspectos e Impactos Ambientales',
+    ocultables: ['¿El aspecto es real o potencial?', 'Controles operacionales (actuales) y otras medidas aplicadas'],
+  },
+}
+
+// Encabezados originales de un módulo (en orden), para "Editar estructura"
+export const encabezadosDe = (m: { grupos: { columnas: { titulo: string }[] }[] }) =>
+  m.grupos.flatMap((g) => g.columnas.map((c) => c.titulo))
+
+type ConPropias<C> = { base: C; propias: Catalogos }
+
+// Un módulo de matriz con sus columnas propias al final (grupo "Información adicional") y sus encabezados
+// cambiados u ocultos. Las columnas originales siguen funcionando igual: reciben sus catálogos de siempre.
+export function conColumnasPropias<R extends Registro, I, B, C>(
+  m: Modulo<R, I, B, C>,
+  tabla: MatrizEditable,
+  propias: ColumnaPersonalizada[],
+  originales: ColumnaOriginal[],
+  todas: TablaPersonalizada[],
+): Modulo<R, I, B, ConPropias<C>> {
+  const columnas = propias.filter((c) => !c.archivada)
+  const cambio = new Map(originales.map((o) => [o.clave, o]))
+  const adaptar = (c: Columna<R, B, C>): Columna<R, B, ConPropias<C>> => ({
+    ...c,
+    titulo: cambio.get(c.titulo)?.titulo ?? c.titulo,
+    ver: (r, cat, ctx) => c.ver(r, cat.base, ctx),
+    editar: (b, cambiar, cat) => c.editar(b, cambiar, cat.base),
+  })
+  const grupos: Grupo<R, B, ConPropias<C>>[] = m.grupos
+    .map((g) => ({ ...g, columnas: g.columnas.filter((c) => !cambio.get(c.titulo)?.oculta).map(adaptar) }))
+    .filter((g) => g.columnas.length > 0)
+  if (columnas.length) {
+    grupos.push({
+      // Con encabezados agrupados, el grupo nuevo también lleva el suyo
+      titulo: m.grupos.some((g) => g.titulo) ? 'Información adicional' : '',
+      columnas: columnas.map((c) => columnaDe<R, B, ConPropias<C>>(c, propias, (cat) => cat.propias)),
+    })
+  }
+
+  // Las que tienen dato propio (las calculadas no)
+  const datos = capturables(columnas)
+  const campos = datos.map(campo)
+  // Los valores de las columnas propias de cada registro (se leen aparte: el módulo pide solo las suyas)
+  async function propiasDe(publicados: boolean) {
+    if (!campos.length) return new Map<number, Record<string, unknown>>()
+    const origen = publicados ? `${tabla}_publicados` : tabla
+    const { data, error } = await supabase.from(origen).select(['id', ...campos].join(', '))
+    if (error) throw new Error(`Columnas propias: ${error.message}`)
+    return new Map((data as unknown as Record<string, unknown>[]).map((f) => [f.id as number, f]))
+  }
+  const conDatos = (r: R, datos: I) => ({
+    ...r,
+    ...Object.fromEntries(campos.map((k) => [k, (datos as Record<string, unknown>)[k] ?? null])),
+  })
+
+  return {
+    ...m,
+    grupos,
+    // Historial: los encabezados como se ven (cambiados) y las columnas propias por su nombre (también archivadas)
+    etiquetas: {
+      ...Object.fromEntries(Object.entries(m.etiquetas ?? {}).map(([k, v]) => [k, cambio.get(v)?.titulo ?? v])),
+      ...Object.fromEntries(propias.map((c) => [campo(c), c.nombre])),
+    },
+    sugerencias: (cat) => m.sugerencias(cat.base),
+    cargarCatalogos: async (publicados) => ({
+      base: await m.cargarCatalogos(publicados),
+      propias: await catalogosDe(columnas, todas, publicados),
+    }),
+    listar: async (publicados) => {
+      const [registros, valores] = await Promise.all([m.listar(publicados), propiasDe(publicados)])
+      return registros.map((r) => ({ ...r, ...(valores.get(r.id) ?? {}) }))
+    },
+    crear: async (datos) => conDatos(await m.crear(datos), datos),
+    actualizar: async (id, datos) => conDatos(await m.actualizar(id, datos), datos),
+    vacio: () => ({ ...m.vacio(), ...Object.fromEntries(campos.map((k) => [k, ''])) }),
+    aBorrador: (r) => ({
+      ...m.aBorrador(r),
+      ...Object.fromEntries(
+        datos.map((c) => [campo(c), aTexto(c, (r as unknown as Record<string, unknown>)[campo(c)])]),
+      ),
+    }),
+    aDatos: (b) => ({
+      ...m.aDatos(b),
+      ...Object.fromEntries(datos.map((c) => [campo(c), aValor(c, (b as unknown as Borrador)[campo(c)] ?? '')])),
+    }),
+    faltantes: (b) => [
+      ...m.faltantes(b),
+      ...datos.flatMap((c) => {
+        const texto = ((b as unknown as Borrador)[campo(c)] ?? '').trim()
+        if (c.obligatoria && texto === '') return [c.nombre]
+        if (c.tipo === 'numero' && texto !== '' && numero(texto) === null) return [`${c.nombre} (con un número)`]
+        return []
+      }),
+    ],
+    panel: m.panel ? (cat, ctx) => m.panel!(cat.base, ctx) : undefined,
+  }
+}
+
+// Registros de una tabla creada con sus calculadas ya calculadas, y los nombres de los registros relacionados
+// (para la Información Visual). Editores: el borrador; modo lectura: lo publicado.
+export async function cargarDatosTabla(t: TablaPersonalizada, todas: TablaPersonalizada[], publicados: boolean) {
+  const m = moduloDeTabla(t, todas)
+  const [cat, registros] = await Promise.all([m.cargarCatalogos(publicados), m.listar(publicados)])
+  const filas = registros.map((r) => ({ ...r, ...calcularFila(t.columnas, r, cat.conteos) }) as Record<string, unknown>)
+  return { filas, relaciones: cat.relaciones }
+}

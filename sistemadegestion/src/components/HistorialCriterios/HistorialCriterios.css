@@ -1,0 +1,40 @@
+.historial-criterios {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.historial-criterios li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.historial-criterios li:last-child {
+  border-bottom: none;
+}
+
+.historial-criterios-que {
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.historial-criterios time {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.historial-criterios-vacio {
+  margin: 12px 0 0;
+  font-size: 14px;
+}
+
+@media (max-width: 640px) {
+  .historial-criterios li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+}

@@ -1,0 +1,65 @@
+.acciones-tabla {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px 16px;
+  margin: 0 0 16px;
+}
+
+.acciones-tabla-texto {
+  flex: 1;
+  min-width: 240px;
+}
+
+.acciones-tabla-texto p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-h);
+}
+
+.acciones-tabla-texto .acciones-tabla-nota {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.acciones-tabla-eliminar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-h);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.acciones-tabla-eliminar:hover:not(:disabled) {
+  border-color: var(--estado-mal);
+  color: var(--estado-mal);
+}
+
+.acciones-tabla-eliminar:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.acciones-tabla-eliminar .icono-svg {
+  width: 15px;
+  height: 15px;
+}
+
+.acciones-tabla .alerta {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.acciones-tabla-editar:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}

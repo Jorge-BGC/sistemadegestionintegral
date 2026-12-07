@@ -9,11 +9,12 @@ import TablaDestacados from '../TablaDestacados/TablaDestacados'
 import TarjetaGrafica from '../TarjetaGrafica/TarjetaGrafica'
 import TarjetaIndicador from '../TarjetaIndicador/TarjetaIndicador'
 import { AREAS_ASPECTOS } from '../../config/aspectos'
+import { CRITERIOS } from '../../config/criterios'
 import { cargarDatosVisualesAspectos, listarTodosAspectos } from '../../services/aspectos'
 import type { AspectoConArea } from '../../services/aspectos'
 import { porcentaje, segmentosEfectividad } from '../../utils/graficas'
+import { destacados, nivelesGrafica } from '../../utils/nivel'
 import {
-  NIVELES_AIA,
   aspectosFrecuentes,
   contarPorNivel,
   evaluar,
@@ -61,13 +62,16 @@ function InformacionAspectos({ onVolver, publicados }: Props) {
     if (!aspectos || !datos) return null
     const evaluados = evaluar(aspectos, datos.matriz, datos.evaluacion)
     const vistos = todas ? evaluados : evaluados.filter((e) => e.aspecto.area === area)
-    const niveles = contarPorNivel(vistos)
-    const areas = porArea(evaluados, AREAS_ASPECTOS)
+    // El valor F × S más alto es el más significativo
+    const lista = nivelesGrafica(datos.evaluacion, true)
+    const niveles = contarPorNivel(vistos, lista)
+    const areas = porArea(evaluados, AREAS_ASPECTOS, lista)
     const tipos = segmentosTipo(vistos)
     return {
       total: vistos.length,
+      lista,
       niveles,
-      significativos: niveles.significativo,
+      significativos: destacados(lista, niveles),
       beneficos: tipos.find((t) => t.clave === 'Benéfico')?.valor ?? 0,
       adversos: tipos.find((t) => t.clave === 'Adverso')?.valor ?? 0,
       conRiesgo: vistos.filter((e) => e.aspecto.riesgo_id !== null).length,
@@ -112,10 +116,10 @@ function InformacionAspectos({ onVolver, publicados }: Props) {
               detalle={todas ? `en ${resumen.conAspectos} de ${AREAS_ASPECTOS.length} áreas` : nombreArea(area)}
             />
             <TarjetaIndicador
-              etiqueta="Significativos"
-              valor={resumen.significativos}
-              detalle={`valor F × S de 9 a 16 · ${porcentaje(resumen.significativos, resumen.total)}% del total`}
-              color="--nivel-significativo"
+              etiqueta={CRITERIOS.aspectos.indicador}
+              valor={resumen.significativos.total}
+              detalle={`${resumen.significativos.nombres} · ${porcentaje(resumen.significativos.total, resumen.total)}% del total`}
+              color={resumen.significativos.color}
             />
             <TarjetaIndicador
               etiqueta="Impactos benéficos"
@@ -135,11 +139,14 @@ function InformacionAspectos({ onVolver, publicados }: Props) {
             <TarjetaGrafica
               titulo="Aspectos por área"
               descripcion="Clic en un área para ver solo sus datos"
-              extra={
-                <Leyenda elementos={NIVELES_AIA.map((n) => ({ etiqueta: n.etiqueta, color: `--nivel-${n.clave}` }))} />
-              }
+              extra={<Leyenda elementos={resumen.lista} />}
             >
-              <NivelesPorGrupo niveles={NIVELES_AIA} filas={resumen.areas} onElegir={setArea} textoVacio="Sin aspectos" />
+              <NivelesPorGrupo
+                niveles={resumen.lista}
+                filas={resumen.areas}
+                onElegir={setArea}
+                textoVacio="Sin aspectos"
+              />
             </TarjetaGrafica>
           )}
 

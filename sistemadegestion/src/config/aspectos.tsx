@@ -8,29 +8,42 @@ import NivelRiesgo from '../components/NivelRiesgo/NivelRiesgo'
 import SinValor from '../components/SinValor/SinValor'
 import ValorAutomatico from '../components/ValorAutomatico/ValorAutomatico'
 import { camposDe, verEscala } from './campos'
+import { reglaFrecuencia, textoMeses } from './criterios'
 import { cargarCatalogosAspectos, tablaAspectos } from '../services/aspectos'
 import type { AreaAspectos } from '../services/aspectos'
-import {
-  aBorradorAspecto,
-  aDatosAspecto,
-  borradorAspectoVacio,
-  faltantesAspecto,
-} from '../utils/borradorAspecto'
+import { aBorradorAspecto, aDatosAspecto, borradorAspectoVacio, faltantesAspecto } from '../utils/borradorAspecto'
 import { aNumero } from '../utils/lista'
 import { calcularNivel } from '../utils/nivel'
 import type { Columna, Modulo, OpcionConTipo } from '../types/registros'
-import type {
-  AspectoAmbiental,
-  AspectoAmbientalInput,
-  BorradorAspecto,
-  CatalogosAspectos,
-} from '../types/aspectos'
+import type { AspectoAmbiental, AspectoAmbientalInput, BorradorAspecto, CatalogosAspectos } from '../types/aspectos'
 
 const ESTADOS = ['Normal', 'Anormal', 'Emergencia']
 const REAL_POTENCIAL = ['Real', 'Potencial']
 const EFECTIVIDADES = ['Efectivo', 'No Efectivo', 'En Proceso']
 
 const campo = camposDe<BorradorAspecto, CatalogosAspectos>()
+
+// Nombres de los campos en el historial de cambios (los mismos encabezados de la tabla)
+const ETIQUETAS: Record<string, string> = {
+  area: 'Área',
+  proceso: 'Proceso',
+  actividad_principal: 'Actividad',
+  actividad_sub: 'Subactividad',
+  estado_proceso: 'Estado del proceso (normal, anormal, emergencia)',
+  aspecto: 'Aspecto ambiental (causa)',
+  real_potencial: '¿El aspecto es real o potencial?',
+  impacto: 'Impacto ambiental (consecuencia)',
+  tipo_impacto: 'Tipo de impacto (benéfico/adverso)',
+  frecuencia: 'Frecuencia',
+  frecuencia_manual: 'Frecuencia (capturada)',
+  severidad: 'Severidad',
+  controles: 'Controles operacionales (actuales) y otras medidas aplicadas',
+  folio: 'Folio',
+  efectividad: 'Efectividad',
+  riesgo_id: 'Riesgo relacionado',
+  tipo_relacion: 'Tipo de relación con el riesgo',
+  fecha_relacion: 'Fecha de relación',
+}
 
 // Significancia: cruce F×S en matriz_aia y su rango en evaluacion_aia
 const significancia = (cat: CatalogosAspectos, f: number | null, s: number | null) => (
@@ -40,7 +53,7 @@ const significancia = (cat: CatalogosAspectos, f: number | null, s: number | nul
 const opcional = (v: string | null) => v ?? <SinValor />
 
 // Aspectos e impactos se muestran agrupados: primero los adversos, luego los benéficos
-const GRUPOS: Record<string, string> = { Adverso: 'Adversos', 'Benéfico': 'Benéficos' }
+const GRUPOS: Record<string, string> = { Adverso: 'Adversos', Benéfico: 'Benéficos' }
 const agrupar = (os: OpcionConTipo[]) =>
   os
     .map((o) => ({ valor: o.nombre, etiqueta: o.nombre, grupo: GRUPOS[o.tipo ?? ''] ?? 'Sin clasificar' }))
@@ -48,19 +61,22 @@ const agrupar = (os: OpcionConTipo[]) =>
 
 const tipoDe = (os: OpcionConTipo[], nombre: string) => os.find((o) => o.nombre === nombre)?.tipo ?? ''
 
-// F automática: la calcula la base de datos con las materializaciones (migración 20261125020000)
-const EXPLICACION_F =
-  'Se calcula con las materializaciones de los últimos 12 meses: 1 a 3 → Ocasional, 4 a 11 → Periódica, 12 o más → Continua; ninguna en el último año → Esporádica'
+// F automática: la calcula la base de datos con las materializaciones (migración 20261125020000); el periodo
+// (parametros_formulas) y el tope de cada nivel (frecuencia_aia.hasta) se ajustan en "Criterios de evaluación"
 
 function verFrecuencia(id: number, frecuencia: number, cat: CatalogosAspectos) {
   const lista = cat.materializaciones.get(id)
   if (!lista?.length) return verEscala(cat.frecuencia, frecuencia)
-  const haceUnAnio = new Date()
-  haceUnAnio.setFullYear(haceUnAnio.getFullYear() - 1)
-  const desde = haceUnAnio.toISOString().slice(0, 10)
+  const { frec_meses } = cat.parametros
+  const inicio = new Date()
+  inicio.setMonth(inicio.getMonth() - frec_meses)
+  const desde = inicio.toISOString().slice(0, 10)
   const recientes = lista.filter((m) => m.fecha > desde).length
   return (
-    <ValorAutomatico detalle={`Automática · ${recientes} en 12 meses`} explicacion={EXPLICACION_F}>
+    <ValorAutomatico
+      detalle={`Automática · ${recientes} en ${textoMeses(frec_meses)}`}
+      explicacion={reglaFrecuencia(cat.frecuencia, frec_meses)}
+    >
       {verEscala(cat.frecuencia, frecuencia)}
     </ValorAutomatico>
   )
@@ -70,7 +86,9 @@ function verFrecuencia(id: number, frecuencia: number, cat: CatalogosAspectos) {
 const procesoInicial = ({ procesos }: AreaAspectos) =>
   'fijo' in procesos ? procesos.fijo : 'opciones' in procesos ? procesos.opciones[0] : ''
 
-function editarProceso({ procesos }: AreaAspectos): Columna<AspectoAmbiental, BorradorAspecto, CatalogosAspectos>['editar'] {
+function editarProceso({
+  procesos,
+}: AreaAspectos): Columna<AspectoAmbiental, BorradorAspecto, CatalogosAspectos>['editar'] {
   if ('fijo' in procesos) return (b) => b.proceso
   if ('opciones' in procesos) {
     return (b, cambiar) => (
@@ -93,6 +111,7 @@ export const crearModuloAspectos = (
   nombre: 'aspecto',
   textoVacio: 'No hay aspectos ambientales registrados. Usa el botón + para agregar uno.',
   ...tablaAspectos(area),
+  etiquetas: ETIQUETAS,
   cargarCatalogos: (publicados) => cargarCatalogosAspectos(area, publicados),
   vacio: () => ({
     ...borradorAspectoVacio(),
@@ -218,7 +237,8 @@ export const crearModuloAspectos = (
           className: 'centro col-corta',
           ver: (a) => opcional(a.tipo_impacto),
           // Automático: lo decide el aspecto elegido
-          editar: (b) => (b.tipo_impacto ? <span title="Según el aspecto elegido">{b.tipo_impacto}</span> : <SinValor />),
+          editar: (b) =>
+            b.tipo_impacto ? <span title="Según el aspecto elegido">{b.tipo_impacto}</span> : <SinValor />,
         },
       ],
     },

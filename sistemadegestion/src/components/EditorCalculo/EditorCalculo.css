@@ -1,0 +1,171 @@
+.editor-calculo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+}
+
+.editor-calculo-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  font-size: 13px;
+  color: var(--text-h);
+}
+
+.editor-calculo-columna {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.editor-calculo small,
+.editor-calculo-aviso {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text);
+}
+
+.editor-calculo select,
+.editor-calculo input {
+  padding: 5px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text-h);
+  font: inherit;
+  font-size: 13px;
+}
+
+.editor-calculo input[type='number'] {
+  width: 5.5em;
+}
+
+.editor-calculo select:focus,
+.editor-calculo input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.editor-calculo-operando {
+  display: inline-flex;
+  gap: 6px;
+}
+
+/* Matriz de cruce: celdas con el color del nivel en que caen */
+.editor-calculo-cruce {
+  overflow-x: auto;
+}
+
+.editor-calculo-cruce table {
+  border-collapse: separate;
+  border-spacing: 4px;
+}
+
+.editor-calculo-cruce th {
+  padding: 2px 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-h);
+  white-space: nowrap;
+}
+
+.editor-calculo-cruce tbody th {
+  text-align: right;
+}
+
+.editor-calculo-cruce td {
+  --celda: var(--group-bg);
+  padding: 0;
+  border-radius: 5px;
+  background: var(--celda);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 12%);
+}
+
+.editor-calculo-cruce td.falta {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.editor-calculo .editor-calculo-cruce td input {
+  width: 52px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #111;
+  font-weight: 700;
+  text-align: center;
+  appearance: textfield;
+}
+
+.editor-calculo-niveles {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.editor-calculo-niveles li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 13px;
+  color: var(--text-h);
+}
+
+.editor-calculo-muestra {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 25%);
+}
+
+.editor-calculo-paleta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.editor-calculo-paleta button {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 25%);
+  cursor: pointer;
+}
+
+.editor-calculo-paleta button[aria-checked='true'] {
+  outline: 2px solid var(--text-h);
+  outline-offset: 1px;
+}
+
+.editor-calculo-quitar,
+.editor-calculo-agregar {
+  padding: 4px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-h);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.editor-calculo-agregar {
+  align-self: flex-start;
+  border-style: dashed;
+}
+
+.editor-calculo-quitar:hover {
+  color: var(--estado-mal);
+}

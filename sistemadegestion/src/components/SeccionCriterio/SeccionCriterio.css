@@ -1,0 +1,31 @@
+.seccion-criterio {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.seccion-criterio.editando {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  background: color-mix(in srgb, var(--edit-bg) 45%, var(--surface));
+}
+
+.seccion-criterio-encabezado {
+  margin-bottom: 4px;
+}
+
+.seccion-criterio-encabezado h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 650;
+  color: var(--text-h);
+}
+
+.seccion-criterio-encabezado p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text);
+}

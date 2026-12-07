@@ -1,4 +1,4 @@
-import type { Categoria } from '../../types/graficas'
+import type { NivelGrafica } from '../../types/graficas'
 import './NivelesPorGrupo.css'
 
 export type FilaGrupo = {
@@ -10,7 +10,7 @@ export type FilaGrupo = {
 }
 
 type Props = {
-  niveles: readonly Categoria[]
+  niveles: NivelGrafica[]
   filas: FilaGrupo[]
   // Clic en un grupo: filtra el panel por él. Sin onElegir, los nombres son solo texto
   onElegir?: (clave: string) => void
@@ -44,11 +44,11 @@ function NivelesPorGrupo({ niveles, filas, onElegir, textoVacio = 'Sin registros
           <span className="niveles-grupo-pista" style={{ width: `${(f.total / maximo) * 100}%` }}>
             {niveles
               .filter(({ clave }) => (f.niveles[clave] ?? 0) > 0)
-              .map(({ clave, etiqueta }) => (
+              .map(({ clave, etiqueta, color }) => (
                 <span
                   key={clave}
                   className="niveles-grupo-segmento"
-                  style={{ flexGrow: f.niveles[clave], background: `var(--nivel-${clave})` }}
+                  style={{ flexGrow: f.niveles[clave], background: color }}
                   title={`${f.etiqueta} · ${etiqueta}: ${f.niveles[clave]}`}
                 />
               ))}

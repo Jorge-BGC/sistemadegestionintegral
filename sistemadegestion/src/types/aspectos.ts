@@ -1,3 +1,4 @@
+import type { Parametros } from './criterios'
 import type { Escala, OpcionConTipo, Rango } from './registros'
 
 export type AspectoAmbiental = {
@@ -39,6 +40,8 @@ export type CatalogosAspectos = {
   severidad: Escala[]
   matriz: Map<string, number>
   evaluacion: Rango[]
+  // Ventana y cortes de la frecuencia automática (para su explicación)
+  parametros: Parametros
 }
 
 // Valores del formulario tal como se escriben (controles separados por comas, F y S como texto)

@@ -1,9 +1,11 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Alerta from '../Alerta/Alerta'
 import BotonAgregar from '../BotonAgregar/BotonAgregar'
 import BotonIcono from '../BotonIcono/BotonIcono'
 import Confirmacion from '../Confirmacion/Confirmacion'
 import Encabezado from '../Encabezado/Encabezado'
+import HistorialRegistros from '../HistorialRegistros/HistorialRegistros'
+import Icono from '../Icono/Icono'
 import TablaRegistros from '../TablaRegistros/TablaRegistros'
 import VolverArriba from '../VolverArriba/VolverArriba'
 import { useRegistros } from '../../hooks/useRegistros'
@@ -32,6 +34,9 @@ function PanelRegistros<R extends Registro, I, B, C>({
 }: Props<R, I, B, C>) {
   const r = useRegistros(modulo, editable, onCambio)
   const { cancelar } = r
+  // Historial abierto: de un registro (su número) o de toda la tabla; solo editores y si el módulo lo tiene
+  const [historial, setHistorial] = useState<number | 'tabla' | null>(null)
+  const conHistorial = editable && !!modulo.historial
 
   // Si la sesión se cierra a media edición, se descarta la fila abierta
   useEffect(() => {
@@ -59,15 +64,19 @@ function PanelRegistros<R extends Registro, I, B, C>({
     <main className="dashboard" ref={panel}>
       <Encabezado
         titulo={titulo}
-        inicio={
-          <BotonIcono
-            icono="atras"
-            titulo="Volver"
-            disabled={r.editando !== null}
-            onClick={onVolver}
-          />
-        }
+        inicio={<BotonIcono icono="atras" titulo="Volver" disabled={r.editando !== null} onClick={onVolver} />}
       >
+        {conHistorial && (
+          <button
+            type="button"
+            className="panel-registros-historial"
+            disabled={r.editando !== null}
+            onClick={() => setHistorial('tabla')}
+          >
+            <Icono nombre="reloj" />
+            Historial
+          </button>
+        )}
         {editable && (
           <BotonAgregar
             titulo={`Agregar ${modulo.nombre}`}
@@ -78,9 +87,7 @@ function PanelRegistros<R extends Registro, I, B, C>({
       </Encabezado>
 
       {r.errorCarga && (
-        <Alerta>
-          No se pudieron cargar los datos — {r.errorCarga}. ¿Ya ejecutaste el script SQL en Supabase?
-        </Alerta>
+        <Alerta>No se pudieron cargar los datos — {r.errorCarga}. ¿Ya ejecutaste el script SQL en Supabase?</Alerta>
       )}
       {r.aviso && <Alerta>{r.aviso}</Alerta>}
 
@@ -102,6 +109,7 @@ function PanelRegistros<R extends Registro, I, B, C>({
         cambiar={r.cambiar}
         onEditar={r.editar}
         onBorrar={r.pedirBorrar}
+        onHistorial={conHistorial ? (registro) => setHistorial(registro.id) : undefined}
         onGuardar={r.guardar}
         onCancelar={r.cancelar}
       />
@@ -109,11 +117,28 @@ function PanelRegistros<R extends Registro, I, B, C>({
       {r.porBorrar && (
         <Confirmacion
           titulo={`Borrar ${modulo.nombre}`}
-          mensaje={`${modulo.confirmarBorrado(r.porBorrar)} Esta acción no se puede deshacer.`}
+          mensaje={`${modulo.confirmarBorrado(r.porBorrar)} ${
+            modulo.historial
+              ? 'Durante 30 días se puede restaurar desde «Historial»; después el borrado es permanente.'
+              : 'Esta acción no se puede deshacer.'
+          }`}
           confirmar="Borrar"
           peligro
           onConfirmar={r.confirmarBorrado}
           onCancelar={r.cancelarBorrar}
+        />
+      )}
+      {conHistorial && historial !== null && modulo.historial && (
+        <HistorialRegistros
+          origen={modulo.historial}
+          etiquetas={modulo.etiquetas}
+          nombre={modulo.nombre}
+          registroId={historial === 'tabla' ? undefined : historial}
+          onRestaurado={() => {
+            r.recargar()
+            onCambio?.()
+          }}
+          onCerrar={() => setHistorial(null)}
         />
       )}
       <VolverArriba />

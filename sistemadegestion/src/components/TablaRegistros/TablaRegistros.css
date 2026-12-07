@@ -80,3 +80,10 @@
 .col-media { min-width: 190px; }
 .col-larga { min-width: 220px; }
 .col-nivel { min-width: 240px; }
+
+/* Columna calculada en la fila en edición: se ve el valor que tendrá, sin campo para escribir */
+.valor-calculado {
+  display: inline-block;
+  opacity: 0.85;
+  font-style: italic;
+}

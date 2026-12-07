@@ -9,11 +9,12 @@ import SinValor from '../SinValor/SinValor'
 import TablaDestacados from '../TablaDestacados/TablaDestacados'
 import TarjetaGrafica from '../TarjetaGrafica/TarjetaGrafica'
 import TarjetaIndicador from '../TarjetaIndicador/TarjetaIndicador'
+import { CRITERIOS } from '../../config/criterios'
 import { PROCESOS_RIESGOS } from '../../config/matricesRiesgos'
 import { cargarDatosVisuales, leerOcurrencias, listarTodosRiesgos } from '../../services/riesgos'
 import { porcentaje, segmentosEfectividad } from '../../utils/graficas'
-import { calcularNivel } from '../../utils/nivel'
-import { NIVELES, contarCeldas, contarPorNivel, evaluar, masRecurrentes, porProceso } from '../../utils/resumenRiesgos'
+import { calcularNivel, destacados, nivelesGrafica } from '../../utils/nivel'
+import { contarCeldas, contarPorNivel, evaluar, masRecurrentes, porProceso } from '../../utils/resumenRiesgos'
 import type { OcurrenciaRiesgo, Riesgo } from '../../types/riesgos'
 
 type Props = {
@@ -55,13 +56,15 @@ function InformacionRiesgos({ onVolver, publicados }: Props) {
     if (!riesgos || !datos || !ocurrencias) return null
     const evaluados = evaluar(riesgos, datos.matriz, datos.evaluacion)
     const vistos = todos ? evaluados : evaluados.filter((e) => e.riesgo.proceso === proceso)
-    const niveles = contarPorNivel(vistos)
+    const lista = nivelesGrafica(datos.evaluacion)
+    const niveles = contarPorNivel(vistos, lista)
     const efectividad = segmentosEfectividad(vistos.map((e) => e.riesgo.efectividad))
-    const procesos = porProceso(evaluados, PROCESOS_RIESGOS)
+    const procesos = porProceso(evaluados, PROCESOS_RIESGOS, lista)
     return {
       total: vistos.length,
+      lista,
       niveles,
-      atencion: niveles.extremo + niveles.alto,
+      atencion: destacados(lista, niveles),
       efectividad,
       efectivos: efectividad[0].valor,
       sinEvaluar: efectividad[3].valor,
@@ -103,10 +106,10 @@ function InformacionRiesgos({ onVolver, publicados }: Props) {
               detalle={todos ? `en ${resumen.conRiesgos} de ${PROCESOS_RIESGOS.length} procesos` : proceso}
             />
             <TarjetaIndicador
-              etiqueta="Requieren atención"
-              valor={resumen.atencion}
-              detalle={`Extremo y Alto · ${porcentaje(resumen.atencion, resumen.total)}% del total`}
-              color="--nivel-extremo"
+              etiqueta={CRITERIOS.riesgos.indicador}
+              valor={resumen.atencion.total}
+              detalle={`${resumen.atencion.nombres} · ${porcentaje(resumen.atencion.total, resumen.total)}% del total`}
+              color={resumen.atencion.color}
             />
             <TarjetaIndicador
               etiqueta="Controles efectivos"
@@ -137,7 +140,7 @@ function InformacionRiesgos({ onVolver, publicados }: Props) {
               />
             </TarjetaGrafica>
             <TarjetaGrafica titulo="Distribución por nivel" descripcion="Cuántos riesgos hay en cada nivel">
-              <BarrasNivel niveles={NIVELES} conteo={resumen.niveles} total={resumen.total} />
+              <BarrasNivel niveles={resumen.lista} conteo={resumen.niveles} total={resumen.total} />
             </TarjetaGrafica>
           </div>
 
@@ -145,9 +148,14 @@ function InformacionRiesgos({ onVolver, publicados }: Props) {
             <TarjetaGrafica
               titulo="Riesgos por proceso"
               descripcion="Clic en un proceso para ver solo sus datos"
-              extra={<Leyenda elementos={NIVELES.map((n) => ({ etiqueta: n.etiqueta, color: `--nivel-${n.clave}` }))} />}
+              extra={<Leyenda elementos={resumen.lista} />}
             >
-              <NivelesPorGrupo niveles={NIVELES} filas={resumen.procesos} onElegir={setProceso} textoVacio="Sin riesgos" />
+              <NivelesPorGrupo
+                niveles={resumen.lista}
+                filas={resumen.procesos}
+                onElegir={setProceso}
+                textoVacio="Sin riesgos"
+              />
             </TarjetaGrafica>
           )}
 

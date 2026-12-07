@@ -4,3 +4,35 @@
   padding-bottom: 96px;
   text-align: left;
 }
+
+/* Historial de cambios (solo editores): junto al botón de agregar */
+.panel-registros-historial {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  padding: 7px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-h);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.panel-registros-historial:hover:not(:disabled) {
+  background: var(--group-bg);
+}
+
+.panel-registros-historial:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.panel-registros-historial .icono-svg {
+  width: 16px;
+  height: 16px;
+}

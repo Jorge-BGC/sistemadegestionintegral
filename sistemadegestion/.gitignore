@@ -27,3 +27,10 @@ dist-ssr
 
 # Supabase
 supabase/
+
+# Herramientas de asistentes (skills y configuración local)
+.claude/
+.agents/
+
+# Notas de presentación (locales, no se suben)
+actualizacion.md

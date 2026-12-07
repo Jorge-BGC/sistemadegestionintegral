@@ -8,14 +8,14 @@ import PanelVisual from '../PanelVisual/PanelVisual'
 import TablaDestacados from '../TablaDestacados/TablaDestacados'
 import TarjetaGrafica from '../TarjetaGrafica/TarjetaGrafica'
 import TarjetaIndicador from '../TarjetaIndicador/TarjetaIndicador'
+import { CRITERIOS } from '../../config/criterios'
 import { PROCESOS_RIESGOS } from '../../config/matricesRiesgos'
 import { cargarCatalogosOportunidades, listarTodasOportunidades } from '../../services/oportunidades'
 import { formatoFecha } from '../../utils/fecha'
 import { porcentaje } from '../../utils/graficas'
-import { calcularNivel } from '../../utils/nivel'
+import { calcularNivel, destacados, nivelesGrafica } from '../../utils/nivel'
 import {
   DIAS_AVISO,
-  NIVELES_EO,
   contarCeldas,
   contarPorNivel,
   diasParaVencer,
@@ -36,8 +36,6 @@ type Props = {
   // Modo lectura: lo publicado; editor: su borrador
   publicados: boolean
 }
-
-const leyendaViabilidad = NIVELES_EO.map((n) => ({ etiqueta: n.etiqueta, color: `--nivel-${n.clave}` }))
 
 // "vence en 12 días", "venció hace 3 días", "vence hoy"
 function textoVigencia(vigencia: string | null, hoy: Date) {
@@ -79,23 +77,25 @@ function InformacionOportunidades({ onVolver, publicados }: Props) {
     if (!ops || !cat) return null
     const evaluadas = evaluar(ops, cat.matriz, cat.evaluacion)
     const vistas = todos ? evaluadas : evaluadas.filter((e) => e.oportunidad.proceso === proceso)
-    const niveles = contarPorNivel(vistas)
+    const lista = nivelesGrafica(cat.evaluacion)
+    const niveles = contarPorNivel(vistas, lista)
     const vigencias = segmentosVigencia(vistas, hoy)
     const conteoVigencia = (clave: string) => vigencias.find((v) => v.clave === clave)?.valor ?? 0
     const tomadas = vistas.filter((e) => tomada(e.oportunidad)).length
     return {
       total: vistas.length,
       beneficios: totalBeneficios(vistas),
+      lista,
       niveles,
-      paraAbordar: niveles.prioritaria + niveles.destacada,
+      paraAbordar: destacados(lista, niveles),
       tomadas,
       porVencer: conteoVigencia('porvencer'),
       vencidas: conteoVigencia('vencida'),
       celdas: contarCeldas(vistas),
-      porProceso: porGrupo(evaluadas, PROCESOS_RIESGOS, (o) => o.proceso),
+      porProceso: porGrupo(evaluadas, PROCESOS_RIESGOS, (o) => o.proceso, lista),
       conOportunidades: PROCESOS_RIESGOS.filter((p) => evaluadas.some((e) => e.oportunidad.proceso === p)).length,
-      porEnfoque: porGrupo(vistas, cat.enfoques, (o) => o.enfoque),
-      porOrigen: porGrupo(vistas, cat.origenes, (o) => o.origen),
+      porEnfoque: porGrupo(vistas, cat.enfoques, (o) => o.enfoque, lista),
+      porOrigen: porGrupo(vistas, cat.origenes, (o) => o.origen, lista),
       seguimiento: segmentosSeguimiento(vistas),
       vigencias,
       prioritarias: masPrioritarias(vistas, 8),
@@ -137,10 +137,10 @@ function InformacionOportunidades({ onVolver, publicados }: Props) {
               }
             />
             <TarjetaIndicador
-              etiqueta="Conviene abordar"
-              valor={resumen.paraAbordar}
-              detalle={`Prioritarias y Destacadas · ${porcentaje(resumen.paraAbordar, resumen.total)}%`}
-              color="--nivel-prioritaria"
+              etiqueta={CRITERIOS.oportunidades.indicador}
+              valor={resumen.paraAbordar.total}
+              detalle={`${resumen.paraAbordar.nombres} · ${porcentaje(resumen.paraAbordar.total, resumen.total)}%`}
+              color={resumen.paraAbordar.color}
             />
             <TarjetaIndicador
               etiqueta="Tomadas"
@@ -171,7 +171,7 @@ function InformacionOportunidades({ onVolver, publicados }: Props) {
               />
             </TarjetaGrafica>
             <TarjetaGrafica titulo="Nivel de viabilidad" descripcion="Qué tan conveniente es abordar cada oportunidad">
-              <BarrasNivel niveles={NIVELES_EO} conteo={resumen.niveles} total={resumen.total} />
+              <BarrasNivel niveles={resumen.lista} conteo={resumen.niveles} total={resumen.total} />
             </TarjetaGrafica>
           </div>
 
@@ -179,10 +179,10 @@ function InformacionOportunidades({ onVolver, publicados }: Props) {
             <TarjetaGrafica
               titulo="Viabilidad por proceso"
               descripcion="Clic en un proceso para ver solo sus datos"
-              extra={<Leyenda elementos={leyendaViabilidad} />}
+              extra={<Leyenda elementos={resumen.lista} />}
             >
               <NivelesPorGrupo
-                niveles={NIVELES_EO}
+                niveles={resumen.lista}
                 filas={resumen.porProceso}
                 onElegir={setProceso}
                 textoVacio="—"
@@ -194,12 +194,12 @@ function InformacionOportunidades({ onVolver, publicados }: Props) {
             <TarjetaGrafica
               titulo="Viabilidad por enfoque"
               descripcion="Oportunidades por enfoque y su viabilidad"
-              extra={todos ? undefined : <Leyenda elementos={leyendaViabilidad} />}
+              extra={todos ? undefined : <Leyenda elementos={resumen.lista} />}
             >
-              <NivelesPorGrupo niveles={NIVELES_EO} filas={resumen.porEnfoque} textoVacio="—" />
+              <NivelesPorGrupo niveles={resumen.lista} filas={resumen.porEnfoque} textoVacio="—" />
             </TarjetaGrafica>
             <TarjetaGrafica titulo="¿De dónde surgen?" descripcion="Oportunidades por origen y su viabilidad">
-              <NivelesPorGrupo niveles={NIVELES_EO} filas={resumen.porOrigen} textoVacio="—" />
+              <NivelesPorGrupo niveles={resumen.lista} filas={resumen.porOrigen} textoVacio="—" />
             </TarjetaGrafica>
           </div>
 
@@ -222,7 +222,9 @@ function InformacionOportunidades({ onVolver, publicados }: Props) {
             >
               <TablaDestacados
                 tituloNivel="Viabilidad"
-                encabezados={todos ? ['Oportunidad', 'Proceso', 'Folio', 'Vigencia'] : ['Oportunidad', 'Folio', 'Vigencia']}
+                encabezados={
+                  todos ? ['Oportunidad', 'Proceso', 'Folio', 'Vigencia'] : ['Oportunidad', 'Folio', 'Vigencia']
+                }
                 filas={resumen.prioritarias.map(({ oportunidad: o, nivel }) => ({
                   id: o.id,
                   nivel,

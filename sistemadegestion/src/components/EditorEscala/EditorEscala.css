@@ -1,0 +1,140 @@
+/* Misma forma que TablaEscala, con campos de texto por nivel */
+.editor-escala {
+  width: 100%;
+  margin-top: 8px;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.editor-escala th,
+.editor-escala td {
+  border: 1px solid var(--border);
+  padding: 8px 10px;
+  vertical-align: top;
+}
+
+.editor-escala th {
+  background: var(--group-bg);
+  color: var(--text-h);
+  font-weight: 600;
+}
+
+.editor-escala tr.nuevo td {
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+
+.editor-escala-nivel {
+  width: 1%;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.editor-escala-nivel small {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.editor-escala-numero {
+  display: inline-block;
+  min-width: 1.4em;
+  color: var(--text-h);
+}
+
+.editor-escala-nivel input {
+  width: 9em;
+  padding: 4px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text-h);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.editor-escala textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text-h);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.editor-escala input:focus,
+.editor-escala textarea:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.editor-escala-acciones {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.editor-escala-acciones button {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.editor-escala-acciones button:hover {
+  border-color: var(--border-strong);
+  color: var(--accent);
+}
+
+.editor-escala-acciones button.quitar:hover {
+  color: var(--estado-mal);
+}
+
+.editor-escala-acciones .icono-svg,
+.editor-escala-agregar .icono-svg {
+  width: 16px;
+  height: 16px;
+}
+
+.editor-escala-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.editor-escala-agregar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 5px 12px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-h);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.editor-escala-agregar:hover {
+  border-color: var(--accent);
+  background: var(--group-bg);
+}

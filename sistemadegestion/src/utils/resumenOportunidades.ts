@@ -1,19 +1,10 @@
 import { contar } from './graficas'
 import { calcularNivel, claseNivel } from './nivel'
-import type { Categoria, Segmento } from '../types/graficas'
+import type { Categoria, NivelGrafica, Segmento } from '../types/graficas'
 import type { Nivel, Rango } from '../types/registros'
 import type { Oportunidad } from '../types/oportunidades'
 
 // Cálculos de la Información Visual de oportunidades. Sin React: datos de entrada → números para las gráficas.
-
-// Orden de evaluacion_oportunidades (de más a menos conveniente abordar)
-export const NIVELES_EO = [
-  { clave: 'prioritaria', etiqueta: 'Prioritaria' },
-  { clave: 'destacada', etiqueta: 'Destacada' },
-  { clave: 'adecuada', etiqueta: 'Adecuada' },
-  { clave: 'factible', etiqueta: 'Factible' },
-  { clave: 'intrascendente', etiqueta: 'Intrascendente' },
-] as const
 
 // Días antes del vencimiento en que una oportunidad cuenta como "por vencer"
 export const DIAS_AVISO = 30
@@ -21,7 +12,7 @@ export const DIAS_AVISO = 30
 export type OportunidadEvaluada = {
   oportunidad: Oportunidad
   nivel: Nivel | null
-  clave: string | null // "prioritaria", "destacada", …
+  clave: string | null // clave del nivel: "prioritaria", "destacada", …
 }
 
 export function evaluar(ops: Oportunidad[], matriz: Map<string, number>, rangos: Rango[]): OportunidadEvaluada[] {
@@ -31,7 +22,9 @@ export function evaluar(ops: Oportunidad[], matriz: Map<string, number>, rangos:
   })
 }
 
-export const contarPorNivel = (evaluadas: OportunidadEvaluada[]) => contar(evaluadas, NIVELES_EO, (e) => e.clave)
+// Niveles de evaluacion_oportunidades (nivelesGrafica: de más a menos conveniente abordar)
+export const contarPorNivel = (evaluadas: OportunidadEvaluada[], niveles: NivelGrafica[]) =>
+  contar(evaluadas, niveles, (e) => e.clave)
 
 // Oportunidades en cada celda de la matriz, con clave "impacto-tiempo"
 export function contarCeldas(evaluadas: OportunidadEvaluada[]) {
@@ -44,10 +37,15 @@ export function contarCeldas(evaluadas: OportunidadEvaluada[]) {
 }
 
 // Un renglón por grupo (enfoque, origen…) con su desglose por nivel de viabilidad
-export function porGrupo(evaluadas: OportunidadEvaluada[], grupos: string[], grupoDe: (o: Oportunidad) => string) {
+export function porGrupo(
+  evaluadas: OportunidadEvaluada[],
+  grupos: string[],
+  grupoDe: (o: Oportunidad) => string,
+  niveles: NivelGrafica[],
+) {
   return grupos.map((g) => {
     const delGrupo = evaluadas.filter((e) => grupoDe(e.oportunidad) === g)
-    return { clave: g, etiqueta: g, total: delGrupo.length, niveles: contarPorNivel(delGrupo) }
+    return { clave: g, etiqueta: g, total: delGrupo.length, niveles: contarPorNivel(delGrupo, niveles) }
   })
 }
 

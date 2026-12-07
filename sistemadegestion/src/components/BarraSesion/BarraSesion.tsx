@@ -1,3 +1,7 @@
+import { useState } from 'react'
+import CambiarContrasena from '../CambiarContrasena/CambiarContrasena'
+import MenuPerfil from '../MenuPerfil/MenuPerfil'
+import { cambiarMiContrasena } from '../../services/usuarios'
 import { usuarioDe } from '../../utils/usuario'
 import './BarraSesion.css'
 
@@ -14,6 +18,7 @@ type Props = {
 // Barra fija en la esquina: solo la ven los editores con sesión iniciada
 function BarraSesion({ editor, pendiente, publicando, error, onPublicar, onCerrarSesion }: Props) {
   const usuario = usuarioDe(editor)
+  const [contrasena, setContrasena] = useState(false)
   return (
     <div className="barra-sesion-contenedor">
       <div className="barra-sesion">
@@ -31,11 +36,17 @@ function BarraSesion({ editor, pendiente, publicando, error, onPublicar, onCerra
           {pendiente && <span className="barra-sesion-punto" aria-hidden="true" />}
           {publicando ? 'Publicando…' : pendiente ? 'Publicar Cambios' : 'Todo publicado'}
         </button>
-        <button type="button" onClick={onCerrarSesion}>
-          Cerrar sesión
-        </button>
+        <MenuPerfil usuario={usuario} onContrasena={() => setContrasena(true)} onCerrarSesion={onCerrarSesion} />
       </div>
       {error && <p className="barra-sesion-error">{error}</p>}
+      {contrasena && (
+        <CambiarContrasena
+          titulo="Mi contraseña"
+          pedirActual
+          onGuardar={(nueva, actual) => cambiarMiContrasena(editor, actual, nueva)}
+          onCerrar={() => setContrasena(false)}
+        />
+      )}
     </div>
   )
 }

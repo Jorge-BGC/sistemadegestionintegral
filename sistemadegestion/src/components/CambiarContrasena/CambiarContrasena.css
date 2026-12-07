@@ -1,0 +1,77 @@
+.cambiar-contrasena {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cambiar-contrasena label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.cambiar-contrasena small {
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.cambiar-contrasena input,
+.cambiar-contrasena select {
+  font: inherit;
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text-h);
+}
+
+.cambiar-contrasena input:focus,
+.cambiar-contrasena select:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.cambiar-contrasena-aviso,
+.cambiar-contrasena-listo {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.cambiar-contrasena-listo {
+  color: var(--text-h);
+}
+
+.cambiar-contrasena-error {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--alert-bg);
+  color: var(--alert-text);
+  font-size: 14px;
+}
+
+.cambiar-contrasena-boton {
+  margin-top: 4px;
+  padding: 10px;
+  border: none;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter 0.15s ease;
+}
+
+.cambiar-contrasena-boton:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.cambiar-contrasena-boton:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}

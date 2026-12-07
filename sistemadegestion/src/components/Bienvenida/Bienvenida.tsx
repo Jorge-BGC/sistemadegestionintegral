@@ -1,22 +1,32 @@
 import { useState } from 'react'
 import type { DragEvent, KeyboardEvent } from 'react'
 import BotonIcono from '../BotonIcono/BotonIcono'
+import Confirmacion from '../Confirmacion/Confirmacion'
+import CrearElemento from '../CrearElemento/CrearElemento'
 import EditarElemento from '../EditarElemento/EditarElemento'
 import Icono from '../Icono/Icono'
 import { TITULO, ordenarPor, urlIcono } from '../../services/disposicion'
 import type { Personalizacion } from '../../services/disposicion'
 import { estiloColor } from '../../utils/color'
+import type { TipoElemento } from '../../types/tablas'
 import './Bienvenida.css'
 
 export type OpcionInicio = {
   // Nombre original del botón: también identifica al botón para su orden y su personalización
   titulo: string
   onAbrir: () => void
+  // Botones creados desde el sitio: en el Modo editor se pueden eliminar (la base solo lo permite si está vacío)
+  onEliminar?: () => Promise<void>
+  // Botones originales (del código): en el Modo editor se pueden ocultar si están vacíos. Devuelve por qué no
+  // está vacío ("tiene 7 registros") o null si se puede ocultar
+  contenido?: () => Promise<string | null>
 }
 
 type Props = {
   titulo: string
   opciones: OpcionInicio[]
+  // Botones creados desde el sitio en este menú (van después de los fijos, salvo que se reordenen)
+  extras?: OpcionInicio[]
   // Opciones aparte, debajo de una línea separadora (p. ej. Información Visual)
   secundarias?: OpcionInicio[]
   // Sin onVolver es la portada; con onVolver es un submenú
@@ -25,11 +35,17 @@ type Props = {
   orden?: string[]
   // Nombre y color de cada botón y texto del título (TITULO), si se cambiaron
   personalizacion?: Map<string, Personalizacion>
+  // Botones originales ocultos de este menú (nombres originales): no se muestran
+  ocultos?: Set<string>
   // Solo editores: "Modo editor" (ordenar arrastrando y editar con el lápiz) y cómo guardar
   editor?: {
     // null = volver al orden original
     onGuardarOrden: (claves: string[] | null) => Promise<void>
     onGuardarElemento: (elemento: string, p: Personalizacion, archivo: File | null) => Promise<void>
+    // "Crear": un botón nuevo en este menú (página, tabla o archivo)
+    onCrear?: (nombre: string, tipo: TipoElemento) => Promise<void>
+    // Ocultar (true) o restaurar (false) un botón original
+    onOcultar?: (titulo: string, ocultar: boolean) => Promise<void>
   }
 }
 
@@ -44,7 +60,20 @@ function mover<T>(lista: T[], desde: number, hasta: number) {
 const iguales = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i])
 
 // Pantalla de menú: título centrado y un botón por cada opción
-function Bienvenida({ titulo, opciones: originales, secundarias, onVolver, orden, personalizacion, editor }: Props) {
+function Bienvenida({
+  titulo,
+  opciones: fijas,
+  extras,
+  secundarias,
+  onVolver,
+  orden,
+  personalizacion,
+  ocultos,
+  editor,
+}: Props) {
+  const originales = [...fijas, ...(extras ?? [])].filter((o) => !ocultos?.has(o.titulo))
+  // Los originales que están ocultos (para "Restaurar" en el Modo editor)
+  const escondidos = fijas.filter((o) => ocultos?.has(o.titulo))
   const opciones = ordenarPor(originales, orden)
   // Orden que se está acomodando; null = fuera del modo editor
   const [acomodo, setAcomodo] = useState<string[] | null>(null)
@@ -53,6 +82,9 @@ function Bienvenida({ titulo, opciones: originales, secundarias, onVolver, orden
   const [editando, setEditando] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [creando, setCreando] = useState(false)
+  // Botón creado que espera confirmación para eliminarse
+  const [porEliminar, setPorEliminar] = useState<OpcionInicio | null>(null)
   const modo = acomodo !== null
 
   const texto = (clave: string) => personalizacion?.get(clave)?.texto ?? clave
@@ -67,7 +99,13 @@ function Bienvenida({ titulo, opciones: originales, secundarias, onVolver, orden
 
   const botones = (os: OpcionInicio[]) =>
     os.map((o) => (
-      <button key={o.titulo} type="button" className="bienvenida-boton" style={estiloColor(color(o.titulo))} onClick={o.onAbrir}>
+      <button
+        key={o.titulo}
+        type="button"
+        className="bienvenida-boton"
+        style={estiloColor(color(o.titulo))}
+        onClick={o.onAbrir}
+      >
         {icono(o.titulo)}
         {texto(o.titulo)}
       </button>
@@ -95,14 +133,26 @@ function Bienvenida({ titulo, opciones: originales, secundarias, onVolver, orden
   // Guarda el orden solo si cambió; si quedó como el original, se borra el orden guardado
   async function guardarOrden() {
     if (!acomodo || !editor) return
-    if (iguales(acomodo, opciones.map((o) => o.titulo))) {
+    if (
+      iguales(
+        acomodo,
+        opciones.map((o) => o.titulo),
+      )
+    ) {
       setAcomodo(null)
       return
     }
     setGuardando(true)
     setError(null)
     try {
-      await editor.onGuardarOrden(iguales(acomodo, originales.map((o) => o.titulo)) ? null : acomodo)
+      await editor.onGuardarOrden(
+        iguales(
+          acomodo,
+          originales.map((o) => o.titulo),
+        )
+          ? null
+          : acomodo,
+      )
       setAcomodo(null)
     } catch (e) {
       setError(`No se pudo guardar: ${(e as Error).message}`)
@@ -121,7 +171,8 @@ function Bienvenida({ titulo, opciones: originales, secundarias, onVolver, orden
   function tecla(e: KeyboardEvent<HTMLDivElement>, t: string) {
     if (!acomodo || e.target !== e.currentTarget) return
     const i = acomodo.indexOf(t)
-    const paso = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : 0
+    const paso =
+      e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : 0
     if (!paso) return
     e.preventDefault()
     const j = Math.min(Math.max(i + paso, 0), acomodo.length - 1)
@@ -138,7 +189,9 @@ function Bienvenida({ titulo, opciones: originales, secundarias, onVolver, orden
     <div
       key={clave}
       data-clave={clave}
-      className={['bienvenida-item', arrastrable ? 'arrastrable' : '', clave === arrastrado ? 'arrastrando' : ''].join(' ').trim()}
+      className={['bienvenida-item', arrastrable ? 'arrastrable' : '', clave === arrastrado ? 'arrastrando' : '']
+        .join(' ')
+        .trim()}
       {...(arrastrable && {
         draggable: true,
         tabIndex: 0,
@@ -165,6 +218,19 @@ function Bienvenida({ titulo, opciones: originales, secundarias, onVolver, orden
         {texto(clave)}
       </span>
       {lapiz(clave, texto(clave))}
+      {(porClave.get(clave)?.onEliminar || (porClave.get(clave)?.contenido && editor?.onOcultar)) && (
+        <button
+          type="button"
+          className="bienvenida-lapiz bienvenida-eliminar"
+          onClick={() => setPorEliminar(porClave.get(clave)!)}
+          title={`Eliminar “${texto(clave)}”`}
+          aria-label={`Eliminar ${texto(clave)}`}
+          draggable={false}
+          onDragStart={(e) => e.preventDefault()}
+        >
+          <Icono nombre="borrar" />
+        </button>
+      )}
     </div>
   )
 
@@ -200,6 +266,31 @@ function Bienvenida({ titulo, opciones: originales, secundarias, onVolver, orden
         </>
       )}
 
+      {modo && editor?.onOcultar && escondidos.length > 0 && (
+        <div className="bienvenida-ocultos">
+          <span>Ocultos:</span>
+          {escondidos.map((o) => (
+            <span key={o.titulo} className="bienvenida-oculto">
+              {texto(o.titulo)}
+              <button
+                type="button"
+                onClick={async () => {
+                  setError(null)
+                  try {
+                    await editor.onOcultar!(o.titulo, false)
+                    setAcomodo((a) => a && [...a, o.titulo])
+                  } catch (e) {
+                    setError(`No se pudo restaurar: ${(e as Error).message}`)
+                  }
+                }}
+              >
+                Restaurar
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+
       {editor && (
         <div className="bienvenida-disposicion">
           {error && <p className="bienvenida-disposicion-error">{error}</p>}
@@ -208,19 +299,80 @@ function Bienvenida({ titulo, opciones: originales, secundarias, onVolver, orden
               <span className="bienvenida-disposicion-ayuda">
                 Arrastra para ordenar · <Icono nombre="editar" /> cambia nombre, color e icono
               </span>
-              <button type="button" className="bienvenida-disposicion-boton" onClick={() => setAcomodo(null)} disabled={guardando}>
+              <button
+                type="button"
+                className="bienvenida-disposicion-boton"
+                onClick={() => setAcomodo(null)}
+                disabled={guardando}
+              >
                 Cancelar
               </button>
-              <button type="button" className="bienvenida-disposicion-boton principal" onClick={guardarOrden} disabled={guardando}>
+              <button
+                type="button"
+                className="bienvenida-disposicion-boton principal"
+                onClick={guardarOrden}
+                disabled={guardando}
+              >
                 {guardando ? 'Guardando…' : 'Guardar orden'}
               </button>
             </>
           ) : (
-            <button type="button" className="bienvenida-disposicion-boton" onClick={entrar}>
-              Modo editor
-            </button>
+            <>
+              {editor.onCrear && (
+                <button type="button" className="bienvenida-disposicion-boton" onClick={() => setCreando(true)}>
+                  <Icono nombre="mas" />
+                  Crear
+                </button>
+              )}
+              <button type="button" className="bienvenida-disposicion-boton" onClick={entrar}>
+                Modo editor
+              </button>
+            </>
           )}
         </div>
+      )}
+
+      {editor?.onCrear && creando && (
+        <CrearElemento
+          donde={tituloVisible}
+          ocupados={[...originales, ...(secundarias ?? [])].flatMap((o) => [o.titulo, texto(o.titulo)])}
+          onCrear={async (nombre, tipo) => {
+            await editor.onCrear!(nombre, tipo)
+            setCreando(false)
+          }}
+          onCerrar={() => setCreando(false)}
+        />
+      )}
+
+      {porEliminar && (
+        <Confirmacion
+          titulo="Eliminar botón"
+          mensaje={
+            porEliminar.onEliminar
+              ? `Se eliminará «${texto(porEliminar.titulo)}». Solo se puede si está vacío: una página sin botones, una tabla sin registros o un archivo sin archivo (ni en el borrador ni publicado). Esta acción no se puede deshacer.`
+              : `Se quitará «${texto(porEliminar.titulo)}» de este menú. Solo se puede si no tiene información (registros, archivo o botones). No se borra ningún dato y se puede restaurar desde el Modo editor.`
+          }
+          confirmar="Eliminar"
+          peligro
+          onConfirmar={async () => {
+            const o = porEliminar
+            setPorEliminar(null)
+            setError(null)
+            try {
+              if (o.onEliminar) {
+                await o.onEliminar()
+              } else {
+                const motivo = await o.contenido!()
+                if (motivo) throw new Error(`«${texto(o.titulo)}» ${motivo}`)
+                await editor!.onOcultar!(o.titulo, true)
+              }
+              setAcomodo((a) => a && a.filter((t) => t !== o.titulo))
+            } catch (e) {
+              setError(`No se pudo eliminar: ${(e as Error).message}`)
+            }
+          }}
+          onCancelar={() => setPorEliminar(null)}
+        />
       )}
 
       {editor && editando !== null && (

@@ -1,0 +1,32 @@
+/* Gráficas de una tabla creada: tantas como columnas graficables, en rejilla */
+.informacion-tabla-rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.informacion-tabla-cifras {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 16px;
+  margin: 0;
+  font-size: 14px;
+}
+
+.informacion-tabla-cifras dt {
+  color: var(--text);
+}
+
+.informacion-tabla-cifras dd {
+  margin: 0;
+  font-weight: 700;
+  color: var(--text-h);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 640px) {
+  .informacion-tabla-rejilla {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

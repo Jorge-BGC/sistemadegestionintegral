@@ -15,21 +15,8 @@
   --alert-bg: #fef2f2;
   --alert-text: #991b1b;
 
-  /* Niveles de riesgo: colores oficiales de evaluacion_riesgos (iguales en tema claro y oscuro) */
-  --nivel-extremo: #ff0000;
-  --nivel-alto: #e36c0a;
-  --nivel-importante: #fac090;
-  --nivel-moderado: #ffff00;
-  --nivel-bajo: #ffffff;
-  /* Significancia de aspectos (evaluacion_aia): verde no significativo, rojo significativo */
-  --nivel-nosignificativo: #00b050;
-  --nivel-significativo: #ff0000;
-  /* Viabilidad de oportunidades (evaluacion_oportunidades) */
-  --nivel-prioritaria: #00ff00;
-  --nivel-destacada: #b7f7b7;
-  --nivel-adecuada: #fbdcc8;
-  --nivel-factible: #ffff00;
-  --nivel-intrascendente: #ffffff;
+  /* Los colores de los niveles (Extremo, Prioritaria, Significativo…) vienen de la base: columna color de
+     evaluacion_riesgos, evaluacion_oportunidades y evaluacion_aia (se eligen en "Criterios de evaluación") */
 
   /* Estados de efectividad de controles (validados para daltonismo; siempre con etiqueta) */
   --estado-bien: #1f8a52;
