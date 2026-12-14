@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import CampoBuscable from '../components/CampoBuscable/CampoBuscable'
+import CampoEscala from '../components/CampoEscala/CampoEscala'
 import CampoEntrada from '../components/CampoEntrada/CampoEntrada'
 import CampoFecha from '../components/CampoFecha/CampoFecha'
 import CampoSelect from '../components/CampoSelect/CampoSelect'
@@ -160,20 +161,38 @@ function ver(c: ColumnaPersonalizada, v: unknown, cat: Catalogos): ReactNode {
   }
 }
 
-function editar(c: ColumnaPersonalizada, b: Borrador, cambiar: (campo: string, valor: string) => void, cat: Catalogos) {
+// enEje: la lista es un eje de una matriz de cruce (sus opciones son niveles y se numeran en la ayuda)
+function editar(
+  c: ColumnaPersonalizada,
+  b: Borrador,
+  cambiar: (campo: string, valor: string) => void,
+  cat: Catalogos,
+  enEje: boolean,
+) {
   const k = campo(c)
   switch (c.tipo) {
     case 'fecha':
       return <CampoFecha valor={b[k]} onChange={(v) => cambiar(k, v)} etiqueta={c.nombre} />
-    case 'opciones':
+    case 'opciones': {
+      const opciones = c.opciones.map((o) => ({ valor: o, etiqueta: o }))
+      const alCambiar = (v: string) => cambiar(k, v)
+      // Con alguna opción descrita: el botón "i", como en las escalas de las matrices
+      if (!c.opciones.some((o) => c.descripciones[o]))
+        return <CampoSelect valor={b[k]} opciones={opciones} onChange={alCambiar} etiqueta={c.nombre} />
       return (
-        <CampoSelect
+        <CampoEscala
           valor={b[k]}
-          opciones={c.opciones.map((o) => ({ valor: o, etiqueta: o }))}
-          onChange={(v) => cambiar(k, v)}
+          opciones={opciones}
+          escala={c.opciones.map((o, i) => ({
+            numero: i + 1,
+            valor: enEje ? `${i + 1}: ${o}` : o,
+            descripcion: c.descripciones[o] ?? '',
+          }))}
+          onChange={alCambiar}
           etiqueta={c.nombre}
         />
       )
+    }
     case 'si_no':
       return (
         <CampoSelect
@@ -247,13 +266,16 @@ function columnaDe<R, B, C>(
       ),
     }
   }
+  const enEje = todasLasColumnas.some(
+    (m) => m.calculo?.tipo === 'matriz' && [m.calculo.eje_y, m.calculo.eje_x].includes(campo(c)),
+  )
   return {
     // Las obligatorias no se marcan: solo no se puede guardar el registro si les falta el dato
     titulo: c.nombre,
     className: c.tipo === 'numero' || c.tipo === 'si_no' || c.tipo === 'fecha' ? 'centro' : undefined,
     ver: (r: R, cat: C) => ver(c, fila(r)[campo(c)], deCat(cat)),
     editar: (b: B, cambiar: (campo: keyof B, valor: string) => void, cat: C) =>
-      editar(c, b as unknown as Borrador, (k, v) => cambiar(k as keyof B, v), deCat(cat)),
+      editar(c, b as unknown as Borrador, (k, v) => cambiar(k as keyof B, v), deCat(cat), enEje),
   }
 }
 

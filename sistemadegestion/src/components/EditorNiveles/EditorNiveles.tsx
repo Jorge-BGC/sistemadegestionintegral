@@ -7,15 +7,17 @@ import './EditorNiveles.css'
 type Props = {
   niveles: NivelResultadoBorrador[]
   maximo: number
-  // Nombre del indicador que suma los niveles destacados ("Requieren atención")
-  indicador: string
+  // Nombre del indicador que suma los niveles destacados ("Requieren atención"); sin él, no hay indicador
+  indicador?: string
+  // El último nivel sigue "en adelante" (tablas creadas) en lugar de terminar en el máximo
+  abierto?: boolean
   onCambio: ((niveles: NivelResultadoBorrador[]) => void) | null
 }
 
 const MAXIMO_NIVELES = 10
 
 // Niveles de la evaluación: nombre, color, rango de valores de la matriz que cae en cada uno y qué indica
-function EditorNiveles({ niveles, maximo, indicador, onCambio }: Props) {
+function EditorNiveles({ niveles, maximo, indicador, abierto, onCambio }: Props) {
   const desde = inicios(niveles)
   const cambiar = (i: number, cambio: Partial<NivelResultadoBorrador>) =>
     onCambio?.(niveles.map((n, j) => (j === i ? { ...n, ...cambio } : n)))
@@ -23,7 +25,7 @@ function EditorNiveles({ niveles, maximo, indicador, onCambio }: Props) {
   // El nuevo va al final; el que era último deja un lugar libre al final para él
   const agregar = () =>
     onCambio?.([
-      ...niveles.map((n, i) => (i === niveles.length - 1 ? { ...n, max: String(maximo - 1) } : n)),
+      ...niveles.map((n, i) => (i === niveles.length - 1 ? { ...n, max: abierto ? '' : String(maximo - 1) } : n)),
       { id: idNuevo(), nombre: '', texto: '', max: '', color: '#d9d9d9', destacado: false },
     ])
 
@@ -51,7 +53,7 @@ function EditorNiveles({ niveles, maximo, indicador, onCambio }: Props) {
                     <b>{n.nombre}</b>
                   )}
                   <span className="editor-niveles-rango">
-                    del {Number.isFinite(desde[i]) ? desde[i] : '—'} al{' '}
+                    del {Number.isFinite(desde[i]) ? desde[i] : '—'} {abierto && ultimo ? 'en adelante' : 'al '}
                     {onCambio && !ultimo ? (
                       <input
                         type="number"
@@ -64,10 +66,12 @@ function EditorNiveles({ niveles, maximo, indicador, onCambio }: Props) {
                         onChange={(e) => cambiar(i, { max: e.target.value })}
                       />
                     ) : (
-                      <>{ultimo ? maximo : n.max || '—'}</>
+                      <>{ultimo ? (abierto ? '' : maximo) : n.max || '—'}</>
                     )}
                   </span>
-                  {!onCambio && n.destacado && <span className="editor-niveles-etiqueta">Cuenta en «{indicador}»</span>}
+                  {!onCambio && indicador && n.destacado && (
+                    <span className="editor-niveles-etiqueta">Cuenta en «{indicador}»</span>
+                  )}
                   {onCambio && niveles.length > 2 && (
                     <button
                       type="button"
@@ -99,14 +103,16 @@ function EditorNiveles({ niveles, maximo, indicador, onCambio }: Props) {
                         </label>
                       ))}
                     </fieldset>
-                    <label className="editor-niveles-destacado">
-                      <input
-                        type="checkbox"
-                        checked={n.destacado}
-                        onChange={(e) => cambiar(i, { destacado: e.target.checked })}
-                      />
-                      Cuenta en «{indicador}»
-                    </label>
+                    {indicador && (
+                      <label className="editor-niveles-destacado">
+                        <input
+                          type="checkbox"
+                          checked={n.destacado}
+                          onChange={(e) => cambiar(i, { destacado: e.target.checked })}
+                        />
+                        Cuenta en «{indicador}»
+                      </label>
+                    )}
                   </div>
                 )}
 
@@ -119,7 +125,7 @@ function EditorNiveles({ niveles, maximo, indicador, onCambio }: Props) {
                     onChange={(e) => cambiar(i, { texto: e.target.value })}
                   />
                 ) : (
-                  <p>{n.texto}</p>
+                  n.texto && <p>{n.texto}</p>
                 )}
               </div>
             </li>

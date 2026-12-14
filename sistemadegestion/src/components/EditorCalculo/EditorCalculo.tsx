@@ -1,8 +1,7 @@
 import type { CSSProperties } from 'react'
 import { PALETA_NIVELES } from '../../config/criterios'
 import { nivelDe } from '../../utils/calculos'
-import { opcionesDe } from '../../services/tablas'
-import type { Calculo, ColumnaBorrador, NivelCruce, Operando, TipoCalculo } from '../../types/tablas'
+import type { Calculo, CalculoMatriz, ColumnaBorrador, NivelCruce, Operando, TipoCalculo } from '../../types/tablas'
 import './EditorCalculo.css'
 
 // Una tabla con una columna "Relación con…" que apunta a esta (para los conteos)
@@ -52,7 +51,7 @@ const VALOR_MAXIMO_CRUCE = 999
 
 // Los niveles no dependen de lo escrito en la matriz: se pueden definir antes. El último va "en adelante"
 // (hasta VALOR_MAXIMO_CRUCE), así cualquier valor cae en algún nivel.
-function ajustarMatriz(c: Extract<Calculo, { tipo: 'matriz' }>): Calculo {
+function ajustarMatriz(c: CalculoMatriz): Calculo {
   return {
     ...c,
     niveles: c.niveles.map((n, i) => (i === c.niveles.length - 1 ? { ...n, max: VALOR_MAXIMO_CRUCE } : n)),
@@ -315,7 +314,7 @@ function EditorCalculo({ nombre, calculo, anteriores, conteos, onCambio }: Props
 
 type PropsCruce = {
   nombre: string
-  calculo: Extract<Calculo, { tipo: 'matriz' }>
+  calculo: CalculoMatriz
   listas: { c: ColumnaBorrador; i: number }[]
   onCambio: (c: Calculo) => void
 }
@@ -324,8 +323,10 @@ type PropsCruce = {
 function EditorCruce({ nombre, calculo, listas, onCambio }: PropsCruce) {
   const y = listas.find((l) => l.c.clave === calculo.eje_y)?.c
   const x = listas.find((l) => l.c.clave === calculo.eje_x)?.c
-  const filas = y ? opcionesDe(y.opciones) : []
-  const columnas = x ? opcionesDe(x.opciones) : []
+  const opcionesDe = (c?: ColumnaBorrador) =>
+    c?.opciones.map((o, i) => ({ id: o.id, texto: o.nombre.trim() || `Opción ${i + 1}` })) ?? []
+  const filas = opcionesDe(y)
+  const columnas = opcionesDe(x)
   const porCruce = filas.length * columnas.length
   const mayor = mayorCruce(porCruce, calculo.celdas)
   const niveles = calculo.niveles
@@ -376,52 +377,63 @@ function EditorCruce({ nombre, calculo, listas, onCambio }: PropsCruce) {
           <small>
             Valor (peso) de cada cruce, de 1 a {VALOR_MAXIMO_CRUCE}; puede repetirse (el color es el nivel en que cae).
           </small>
+          {/* Igual que el mapa de calor de la Información Visual: la última opción de las filas arriba y las columnas abajo */}
           <div className="editor-calculo-cruce">
+            <span className="editor-calculo-eje-y">{y?.nombre}</span>
             <table>
-              <thead>
+              <tbody>
+                {filas
+                  .map((f, i) => ({ f, i }))
+                  .reverse()
+                  .map(({ f, i }) => (
+                    <tr key={f.id}>
+                      <th scope="row">{f.texto}</th>
+                      {columnas.map((o, j) => {
+                        const clave = `${i + 1}-${j + 1}`
+                        const v = calculo.celdas[clave]
+                        const nivel = v ? nivelDe(niveles, v) : null
+                        return (
+                          <td
+                            key={o.id}
+                            style={nivel ? ({ '--celda': nivel.color } as CSSProperties) : undefined}
+                            className={v ? undefined : 'falta'}
+                          >
+                            <input
+                              type="number"
+                              min={1}
+                              max={VALOR_MAXIMO_CRUCE}
+                              step={1}
+                              value={v ?? ''}
+                              aria-label={`${f.texto} × ${o.texto}`}
+                              onChange={(e) => {
+                                const celdas = { ...calculo.celdas }
+                                if (e.target.value === '') delete celdas[clave]
+                                else celdas[clave] = Number(e.target.value)
+                                onCambio({ ...calculo, celdas })
+                              }}
+                            />
+                          </td>
+                        )
+                      })}
+                    </tr>
+                  ))}
+              </tbody>
+              <tfoot>
                 <tr>
                   <th />
                   {columnas.map((o) => (
-                    <th key={o} scope="col">
-                      {o}
+                    <th key={o.id} scope="col">
+                      {o.texto}
                     </th>
                   ))}
                 </tr>
-              </thead>
-              <tbody>
-                {filas.map((f, i) => (
-                  <tr key={f}>
-                    <th scope="row">{f}</th>
-                    {columnas.map((o, j) => {
-                      const clave = `${i + 1}-${j + 1}`
-                      const v = calculo.celdas[clave]
-                      const nivel = v ? nivelDe(niveles, v) : null
-                      return (
-                        <td
-                          key={o}
-                          style={nivel ? ({ '--celda': nivel.color } as CSSProperties) : undefined}
-                          className={v ? undefined : 'falta'}
-                        >
-                          <input
-                            type="number"
-                            min={1}
-                            max={VALOR_MAXIMO_CRUCE}
-                            step={1}
-                            value={v ?? ''}
-                            aria-label={`${f} × ${o}`}
-                            onChange={(e) => {
-                              const celdas = { ...calculo.celdas }
-                              if (e.target.value === '') delete celdas[clave]
-                              else celdas[clave] = Number(e.target.value)
-                              onCambio({ ...calculo, celdas })
-                            }}
-                          />
-                        </td>
-                      )
-                    })}
-                  </tr>
-                ))}
-              </tbody>
+                <tr>
+                  <th />
+                  <th colSpan={columnas.length} className="editor-calculo-eje-x">
+                    {x?.nombre}
+                  </th>
+                </tr>
+              </tfoot>
             </table>
           </div>
           <small>Niveles (el primero empieza en 1; el último sigue en adelante, hasta {VALOR_MAXIMO_CRUCE}):</small>

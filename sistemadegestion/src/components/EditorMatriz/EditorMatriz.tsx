@@ -1,20 +1,22 @@
 import type { CSSProperties } from 'react'
 import { maximoDe, nivelDeValor, numeroEscrito } from '../../utils/criterios'
-import type { BorradorCriterios, DefinicionCriterios } from '../../types/criterios'
+import type { BorradorCriterios } from '../../types/criterios'
 import './EditorMatriz.css'
 
 type Props = {
-  def: DefinicionCriterios
-  borrador: BorradorCriterios
+  def: { resultado: string; ejeY: { titulo: string }; ejeX: { titulo: string } }
+  borrador: Pick<BorradorCriterios, 'ejeY' | 'ejeX' | 'celdas' | 'niveles'>
+  // Valor más alto de una celda (si no, uno por celda: filas × columnas)
+  tope?: number
   // null: solo lectura
   onCambio: ((celdas: Record<string, string>) => void) | null
 }
 
 // Matriz de cálculo: el valor donde se cruzan las dos escalas, coloreado según el nivel en que cae.
 // Al agregar niveles a una escala aparecen filas o columnas nuevas, vacías, para llenarlas.
-function EditorMatriz({ def, borrador, onCambio }: Props) {
+function EditorMatriz({ def, borrador, tope, onCambio }: Props) {
   const { ejeY, ejeX, celdas, niveles } = borrador
-  const maximo = maximoDe(borrador)
+  const maximo = tope ?? maximoDe(borrador)
   // Filas de mayor a menor (como la matriz oficial); columnas de menor a mayor
   const filas = ejeY.map((y, i) => ({ ...y, numero: i + 1 })).reverse()
   const columnas = ejeX.map((x, i) => ({ ...x, numero: i + 1 }))

@@ -1,0 +1,97 @@
+.editor-opciones ol {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.editor-opciones li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.editor-opciones-nombre {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
+.editor-opciones-descripcion {
+  flex: 2 1 220px;
+  min-width: 0;
+}
+
+.editor-opciones-botones {
+  display: inline-flex;
+}
+
+.editor-opciones-botones button {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.editor-opciones-botones button:hover:not(:disabled) {
+  background: var(--group-bg);
+  color: var(--accent);
+}
+
+.editor-opciones-botones button.quitar:hover:not(:disabled) {
+  color: var(--estado-mal);
+}
+
+.editor-opciones-botones button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.editor-opciones-botones .abajo .icono-svg {
+  transform: rotate(180deg);
+}
+
+.editor-opciones .icono-svg {
+  width: 15px;
+  height: 15px;
+}
+
+.editor-opciones-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-top: 8px;
+}
+
+.editor-opciones-pie button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-h);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.editor-opciones-pie button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.editor-opciones-pie small {
+  font-size: 12px;
+  color: var(--text);
+}

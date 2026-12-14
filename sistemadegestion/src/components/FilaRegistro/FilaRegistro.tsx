@@ -37,13 +37,6 @@ function FilaRegistro<R extends Registro, B, C>({
       ))}
       {editable && (
         <CeldaAcciones>
-          <BotonIcono
-            icono="editar"
-            titulo="Editar"
-            etiqueta={`Editar ${nombre} ${registro.id}`}
-            disabled={bloqueada}
-            onClick={() => onEditar(registro)}
-          />
           {onHistorial && (
             <BotonIcono
               icono="reloj"
@@ -53,6 +46,13 @@ function FilaRegistro<R extends Registro, B, C>({
               onClick={() => onHistorial(registro)}
             />
           )}
+          <BotonIcono
+            icono="editar"
+            titulo="Editar"
+            etiqueta={`Editar ${nombre} ${registro.id}`}
+            disabled={bloqueada}
+            onClick={() => onEditar(registro)}
+          />
           <BotonIcono
             icono="borrar"
             titulo="Borrar"

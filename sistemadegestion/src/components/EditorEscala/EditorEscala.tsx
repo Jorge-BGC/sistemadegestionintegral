@@ -9,17 +9,19 @@ type Props = {
   titulo: string
   // De menor a mayor; el número de cada nivel es su posición
   niveles: NivelEscalaBorrador[]
+  // Cuántos niveles puede haber y qué tan largo es su nombre
+  maximo?: number
+  largo?: number
   onCambio: ((niveles: NivelEscalaBorrador[]) => void) | null
 }
 
 const MINIMO = 2
-const MAXIMO = 10
 
 const nuevo = (): NivelEscalaBorrador => ({ id: idNuevo(), origen: null, nombre: '', descripcion: '', regla: '' })
 
 // Escala de un eje: en lectura, la tabla de siempre; al editar, nombre y descripción de cada nivel, y
 // agregar, insertar o quitar niveles (los registros conservan su nivel aunque cambie su número)
-function EditorEscala({ titulo, niveles, onCambio }: Props) {
+function EditorEscala({ titulo, niveles, maximo = 10, largo = 60, onCambio }: Props) {
   if (!onCambio) {
     return (
       <TablaEscala
@@ -33,7 +35,7 @@ function EditorEscala({ titulo, niveles, onCambio }: Props) {
   // Inserta un nivel nuevo en la posición i (0 = el más bajo)
   const insertar = (i: number) => onCambio([...niveles.slice(0, i), nuevo(), ...niveles.slice(i)])
   const quitar = (i: number) => onCambio(niveles.filter((_, j) => j !== i))
-  const puedeAgregar = niveles.length < MAXIMO
+  const puedeAgregar = niveles.length < maximo
 
   return (
     <>
@@ -62,7 +64,7 @@ function EditorEscala({ titulo, niveles, onCambio }: Props) {
                   <span className="editor-escala-numero">{i + 1}</span>
                   <input
                     value={n.nombre}
-                    maxLength={60}
+                    maxLength={largo}
                     placeholder="Nombre"
                     aria-label={`Nombre del nivel ${i + 1} de ${titulo}`}
                     onChange={(e) => cambiar(i, { nombre: e.target.value })}

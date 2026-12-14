@@ -143,7 +143,7 @@ export function resumenCruce(filas: Fila[], c: ColumnaPersonalizada, columnas: C
     if (nivel) conteo[nivel.nombre]++
   }
   const escala = (col: ColumnaPersonalizada) =>
-    col.opciones.map((o, i) => ({ numero: i + 1, valor: `${i + 1}: ${o}`, descripcion: o }))
+    col.opciones.map((o, i) => ({ numero: i + 1, valor: `${i + 1}: ${o}`, descripcion: col.descripciones[o] ?? o }))
   return {
     niveles: niveles as (Categoria & { color: string; destacado: boolean })[],
     conteo,

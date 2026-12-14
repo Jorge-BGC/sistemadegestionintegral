@@ -15,12 +15,14 @@ type Props = {
   onEditar: () => void
   // Abre la Información Visual de la tabla (para todos)
   onInformacion: () => void
+  // Abre los criterios de evaluación (para todos), si la tabla tiene una matriz de cruce
+  onCriterios?: () => void
 }
 
-// Arriba de una tabla creada desde el sitio: su descripción, "Información Visual" y, para editores, si ya se
+// Arriba de una tabla creada desde el sitio: su descripción, "Información Visual", "Criterios de evaluación" y, para editores, si ya se
 // publicó, "Editar estructura" y "Eliminar tabla" (la base solo lo permite si no tiene registros, ni en el
 // borrador ni publicados)
-function AccionesTabla({ tabla, editable, onEliminada, onEditar, onInformacion }: Props) {
+function AccionesTabla({ tabla, editable, onEliminada, onEditar, onInformacion, onCriterios }: Props) {
   const [confirmando, setConfirmando] = useState(false)
   const [eliminando, setEliminando] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -50,6 +52,12 @@ function AccionesTabla({ tabla, editable, onEliminada, onEditar, onInformacion }
         <Icono nombre="grafica" />
         Información Visual
       </button>
+      {onCriterios && (
+        <button type="button" className="acciones-tabla-eliminar acciones-tabla-editar" onClick={onCriterios}>
+          <Icono nombre="info" />
+          Criterios de evaluación
+        </button>
+      )}
       {editable && (
         <button type="button" className="acciones-tabla-eliminar acciones-tabla-editar" onClick={onEditar}>
           <Icono nombre="editar" />

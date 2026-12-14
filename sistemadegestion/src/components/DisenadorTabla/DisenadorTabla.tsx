@@ -4,11 +4,12 @@ import BotonIcono from '../BotonIcono/BotonIcono'
 import Confirmacion from '../Confirmacion/Confirmacion'
 import Encabezado from '../Encabezado/Encabezado'
 import EditorCalculo from '../EditorCalculo/EditorCalculo'
+import EditorOpciones from '../EditorOpciones/EditorOpciones'
 import type { FuenteConteo } from '../EditorCalculo/EditorCalculo'
 import Icono from '../Icono/Icono'
-import { calculoConClaves } from '../../utils/calculos'
+import { columnaNueva, columnasDe, conOpciones, disenoDe, problemaOpciones } from '../../utils/disenoTabla'
 import { MATRICES_EDITABLES, TIPOS_COLUMNA, destinosRelacion } from '../../config/tablasPersonalizadas'
-import { crearTabla, esperarTabla, modificarColumnasMatriz, modificarTabla, opcionesDe } from '../../services/tablas'
+import { crearTabla, esperarTabla, modificarColumnasMatriz, modificarTabla } from '../../services/tablas'
 import type {
   ColumnaBorrador,
   ColumnaOriginal,
@@ -50,41 +51,6 @@ type Props = {
 )
 
 const MAXIMO_COLUMNAS = 30
-let siguiente = 0
-const columnaNueva = (): ColumnaBorrador => ({
-  clave: `col${++siguiente}`,
-  id: null,
-  nombre: '',
-  tipo: 'texto',
-  obligatoria: false,
-  opciones: '',
-  archivada: false,
-  relacion: '',
-  calculo: null,
-})
-
-// Columnas guardadas → editables
-const columnasDe = (columnas: ColumnaPersonalizada[]): ColumnaBorrador[] =>
-  columnas.map((c) => ({
-    clave: `g${c.id}`,
-    id: c.id,
-    nombre: c.nombre,
-    tipo: c.tipo,
-    obligatoria: c.obligatoria,
-    opciones: c.opciones.join('\n'),
-    archivada: c.archivada,
-    relacion: c.relacion ?? '',
-    // Las referencias guardadas ("c12") pasan a la clave de la columna en el diseñador ("g12")
-    calculo: c.calculo ? calculoConClaves(c.calculo, (campo) => `g${campo.slice(1)}`) : null,
-  }))
-
-// Tabla guardada → diseño editable
-const disenoDe = (t: TablaPersonalizada): DisenoTabla => ({
-  nombre: t.nombre,
-  nombreRegistro: t.nombreRegistro,
-  descripcion: t.descripcion,
-  columnas: columnasDe(t.columnas),
-})
 
 // Ejemplo de lo que se captura en cada tipo (vista previa)
 function ejemplo(c: ColumnaBorrador) {
@@ -94,7 +60,7 @@ function ejemplo(c: ColumnaBorrador) {
     case 'fecha':
       return 'dd/mm/aaaa'
     case 'opciones':
-      return opcionesDe(c.opciones)[0] ?? 'Opción'
+      return c.opciones[0]?.nombre.trim() || 'Opción'
     case 'si_no':
       return 'Sí / No'
     case 'calculada':
@@ -193,8 +159,10 @@ function DisenadorTabla(props: Props) {
     if (!enMatriz && !diseno.nombreRegistro.trim()) return 'Escribe cómo se llama cada registro (por ejemplo: desecho).'
     const sinNombre = diseno.columnas.findIndex((c) => !c.nombre.trim())
     if (sinNombre >= 0) return `Escribe el nombre de la columna ${sinNombre + 1}.`
-    const pocas = diseno.columnas.find((c) => c.tipo === 'opciones' && opcionesDe(c.opciones).length < 2)
-    if (pocas) return `Escribe al menos dos opciones para «${pocas.nombre.trim()}» (una por renglón).`
+    for (const c of diseno.columnas) {
+      const problema = c.tipo === 'opciones' ? problemaOpciones(c) : null
+      if (problema) return problema
+    }
     const sinCalculo = diseno.columnas.find((c) => c.tipo === 'calculada' && !c.calculo)
     if (sinCalculo) return `Elige qué calcula «${sinCalculo.nombre.trim()}».`
     // Matriz de cruce: los dos ejes elegidos y un valor en cada cruce
@@ -202,8 +170,7 @@ function DisenadorTabla(props: Props) {
       if (c.tipo !== 'calculada' || c.calculo?.tipo !== 'matriz') continue
       const { eje_y, eje_x, celdas } = c.calculo
       if (!eje_y || !eje_x) return `Elige las filas y las columnas de «${c.nombre.trim()}».`
-      const opciones = (clave: string) =>
-        opcionesDe(diseno.columnas.find((o) => o.clave === clave)?.opciones ?? '').length
+      const opciones = (clave: string) => diseno.columnas.find((o) => o.clave === clave)?.opciones.length ?? 0
       const cruces = opciones(eje_y) * opciones(eje_x)
       if (Object.values(celdas).filter((v) => v).length < cruces)
         return `Escribe el valor de cada cruce de «${c.nombre.trim()}».`
@@ -502,12 +469,10 @@ function DisenadorTabla(props: Props) {
                       : TIPOS_COLUMNA.find((t) => t.tipo === c.tipo)?.ayuda}
                   </small>
                   {c.tipo === 'opciones' && (
-                    <textarea
-                      value={c.opciones}
-                      rows={Math.min(8, Math.max(3, c.opciones.split('\n').length + 1))}
-                      placeholder={'Una opción por renglón, por ejemplo:\nPeligroso\nNo peligroso'}
-                      aria-label={`Opciones de ${nombre}, una por renglón`}
-                      onChange={(e) => cambiarColumna(i, { opciones: e.target.value })}
+                    <EditorOpciones
+                      nombre={nombre}
+                      opciones={c.opciones}
+                      onCambio={(opciones) => cambiar({ columnas: conOpciones(diseno.columnas, c.clave, opciones) })}
                     />
                   )}
                   {c.tipo === 'relacion' && (

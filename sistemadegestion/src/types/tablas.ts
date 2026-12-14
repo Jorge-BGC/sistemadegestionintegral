@@ -5,7 +5,8 @@ export type TipoColumna = 'texto' | 'numero' | 'fecha' | 'opciones' | 'si_no' | 
 // ── Columnas calculadas (fase 4, migración 20261204000000). Sin fórmulas libres: una de estas formas.
 // Las referencias a otras columnas son su campo ("c12") al guardarse, o su clave del diseñador al editar.
 export type Operando = { ref: string } | { numero: number }
-export type NivelCruce = { nombre: string; max: number; color: string }
+// texto: qué indica el nivel (se escribe en "Criterios de evaluación")
+export type NivelCruce = { nombre: string; max: number; color: string; texto?: string }
 export type Calculo =
   | { tipo: 'operacion'; op: '+' | '-' | '*' | '/'; a: Operando; b: Operando }
   | { tipo: 'fecha_mas'; ref: string; cantidad: number; unidad: 'dias' | 'meses' | 'anios' }
@@ -20,6 +21,7 @@ export type Calculo =
     }
   | { tipo: 'conteo'; tabla: string; columna: string } // registros de otra tabla cuya relación apunta a este
   | { tipo: 'matriz'; eje_y: string; eje_x: string; celdas: Record<string, number>; niveles: NivelCruce[] }
+export type CalculoMatriz = Extract<Calculo, { tipo: 'matriz' }>
 export type TipoCalculo = Calculo['tipo']
 
 export type ColumnaPersonalizada = {
@@ -29,6 +31,8 @@ export type ColumnaPersonalizada = {
   obligatoria: boolean
   // Solo tipo "opciones"
   opciones: string[]
+  // Qué significa cada opción (solo las que tienen descripción): botón "i"
+  descripciones: Record<string, string>
   orden: number
   // Archivada: no se muestra ni se exige, pero sus datos se conservan
   archivada: boolean
@@ -54,6 +58,10 @@ export type RegistroLibre = { id: number } & Record<string, unknown>
 
 // ── Diseño de una tabla nueva (todo como texto, tal como se escribe)
 
+// Una opción de una lista. id estable mientras se edita; origen: la opción guardada de la que viene (null = nueva),
+// para que los registros la sigan si cambia de nombre
+export type OpcionBorrador = { id: string; origen: string | null; nombre: string; descripcion: string }
+
 export type ColumnaBorrador = {
   // Solo para la lista mientras se diseña
   clave: string
@@ -62,8 +70,8 @@ export type ColumnaBorrador = {
   nombre: string
   tipo: TipoColumna
   obligatoria: boolean
-  // Una opción por renglón
-  opciones: string
+  // Solo tipo "opciones"
+  opciones: OpcionBorrador[]
   archivada: boolean
   // Tipo "relacion": tabla a la que apunta
   relacion: string

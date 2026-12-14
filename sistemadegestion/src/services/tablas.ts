@@ -5,6 +5,7 @@ import type {
   DisenoTabla,
   EstructuraMatrices,
   MatrizEditable,
+  OpcionBorrador,
   OriginalBorrador,
   TablaPersonalizada,
 } from '../types/tablas'
@@ -15,12 +16,18 @@ import type {
 
 export const tablaFisica = (id: number) => `tp_${id}`
 
+const conDefectos = (c: ColumnaPersonalizada): ColumnaPersonalizada => ({
+  ...c,
+  descripciones: c.descripciones ?? {},
+  archivada: c.archivada ?? false,
+  relacion: c.relacion ?? null,
+  calculo: c.calculo ?? null,
+})
+
 export async function listarTablas(): Promise<TablaPersonalizada[]> {
   const { data, error } = await supabase
     .from('tablas_personalizadas')
-    .select(
-      'id, nombre, nombre_registro, descripcion, publicada, columnas_personalizadas(id, nombre, tipo, obligatoria, opciones, orden, archivada, relacion, calculo)',
-    )
+    .select('id, nombre, nombre_registro, descripcion, publicada, columnas_personalizadas(*)')
     .order('id')
   if (error) throw new Error(`Tablas creadas: ${error.message}`)
   return data.map((t) => ({
@@ -30,12 +37,20 @@ export async function listarTablas(): Promise<TablaPersonalizada[]> {
     descripcion: t.descripcion,
     publicada: t.publicada,
     columnas: [...(t.columnas_personalizadas as ColumnaPersonalizada[])]
-      .map((c) => ({ ...c, archivada: c.archivada ?? false, relacion: c.relacion ?? null, calculo: c.calculo ?? null }))
+      .map(conDefectos)
       .sort((a, b) => a.orden - b.orden),
   }))
 }
 
-// Devuelve el id de la tabla nueva
+// De qué opción guardada viene cada una y qué significa (la base acompaña los registros al renombrar)
+const opcionesAEnviar = (opciones: OpcionBorrador[]) => ({
+  opciones: opciones.map((o) => o.nombre.trim()),
+  opciones_origen: opciones.map((o) => o.origen),
+  descripciones: Object.fromEntries(
+    opciones.filter((o) => o.descripcion.trim()).map((o) => [o.nombre.trim(), o.descripcion.trim()]),
+  ),
+})
+
 // Lo que esperan crear_tabla_personalizada y modificar_tabla_personalizada
 const datosDe = (d: DisenoTabla) => ({
   nombre: d.nombre,
@@ -49,13 +64,13 @@ const datosDe = (d: DisenoTabla) => ({
     tipo: c.tipo,
     obligatoria: c.obligatoria,
     archivada: c.archivada,
-    ...(c.tipo === 'opciones' ? { opciones: opcionesDe(c.opciones) } : {}),
+    ...(c.tipo === 'opciones' ? opcionesAEnviar(c.opciones) : {}),
     ...(c.tipo === 'relacion' ? { relacion: c.relacion } : {}),
     ...(c.tipo === 'calculada' ? { calculo: c.calculo } : {}),
   })),
 })
 
-// menu: clave del menú donde va su botón
+// Devuelve el id de la tabla nueva. menu: clave del menú donde va su botón
 export async function crearTabla(d: DisenoTabla, menu: string): Promise<number> {
   const { data, error } = await supabase.rpc('crear_tabla_personalizada', { p: { menu, ...datosDe(d) } })
   if (error) throw new Error(error.message)
@@ -65,17 +80,13 @@ export async function crearTabla(d: DisenoTabla, menu: string): Promise<number> 
 // Columnas propias y encabezados de las matrices originales (sin la migración: ninguna)
 export async function leerEstructuraMatrices(): Promise<EstructuraMatrices> {
   const [cols, orig] = await Promise.all([
-    supabase
-      .from('columnas_personalizadas')
-      .select('id, nombre, tipo, obligatoria, opciones, orden, archivada, relacion, calculo, matriz')
-      .not('matriz', 'is', null)
-      .order('orden'),
+    supabase.from('columnas_personalizadas').select('*').not('matriz', 'is', null).order('orden'),
     supabase.from('columnas_matriz').select('matriz, clave, titulo, oculta'),
   ])
   const estructura: EstructuraMatrices = { columnas: {}, originales: {} }
   for (const c of cols.data ?? []) {
     const m = c.matriz as MatrizEditable
-    estructura.columnas[m] = [...(estructura.columnas[m] ?? []), c as ColumnaPersonalizada]
+    estructura.columnas[m] = [...(estructura.columnas[m] ?? []), conDefectos(c as ColumnaPersonalizada)]
   }
   for (const o of orig.data ?? []) {
     const m = o.matriz as MatrizEditable
@@ -121,10 +132,3 @@ export async function eliminarTabla(id: number) {
   const { error } = await supabase.rpc('eliminar_tabla_personalizada', { p_tabla: id })
   if (error) throw new Error(error.message)
 }
-
-// "Peligroso\nNo peligroso\n" → ["Peligroso", "No peligroso"]
-export const opcionesDe = (texto: string) =>
-  texto
-    .split('\n')
-    .map((o) => o.trim())
-    .filter(Boolean)

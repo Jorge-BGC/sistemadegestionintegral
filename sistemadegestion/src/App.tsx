@@ -30,6 +30,7 @@ import { useSesion } from './hooks/useSesion'
 import { useCreados } from './hooks/useCreados'
 import { crearElemento, documentoDe, eliminarElemento, menuDePagina } from './services/elementos'
 import { cerrarSesion } from './services/sesion'
+import { tieneCriterios } from './utils/criteriosTabla'
 import type { ClaveCriterios } from './types/criterios'
 import type { ElementoCreado, MatrizEditable, TipoElemento } from './types/tablas'
 import type { Modulo, Registro } from './types/registros'
@@ -39,6 +40,7 @@ const InformacionRiesgos = lazy(() => import('./components/InformacionRiesgos/In
 const InformacionAspectos = lazy(() => import('./components/InformacionAspectos/InformacionAspectos'))
 const InformacionOportunidades = lazy(() => import('./components/InformacionOportunidades/InformacionOportunidades'))
 const DocumentoArchivo = lazy(() => import('./components/DocumentoArchivo/DocumentoArchivo'))
+const CriteriosTabla = lazy(() => import('./components/CriteriosTabla/CriteriosTabla'))
 const CriteriosEvaluacion = lazy(() => import('./components/CriteriosEvaluacion/CriteriosEvaluacion'))
 const DisenadorTabla = lazy(() => import('./components/DisenadorTabla/DisenadorTabla'))
 const InformacionTabla = lazy(() => import('./components/InformacionTabla/InformacionTabla'))
@@ -65,6 +67,7 @@ type Vista =
   | `estructura_${number}`
   | `estructura_matriz_${MatrizEditable}`
   | `informacion_tabla_${number}`
+  | `evaluacion_tabla_${number}`
   | 'usuarios'
 
 // Criterios de evaluación de cada sección (matriz, niveles, escalas y cálculo automático)
@@ -212,6 +215,7 @@ function App() {
               editable={ctx.editable}
               onEditar={() => setVista(`estructura_${t.id}`)}
               onInformacion={() => setVista(`informacion_tabla_${t.id}`)}
+              onCriterios={tieneCriterios(t) ? () => setVista(`evaluacion_tabla_${t.id}`) : undefined}
               onEliminada={async () => {
                 const padre = creados.elementos.find((e) => e.tablaId === t.id)?.menu ?? 'inicio'
                 setVista(padre as Vista)
@@ -264,9 +268,15 @@ function App() {
   const infoTabla = vista.startsWith('informacion_tabla_')
     ? creados.tablas.find((t) => `informacion_tabla_${t.id}` === vista)
     : undefined
+  // Criterios de evaluación de una tabla creada (mientras tenga una matriz de cruce)
+  const criteriosTabla = vista.startsWith('evaluacion_tabla_')
+    ? creados.tablas.find((t) => `evaluacion_tabla_${t.id}` === vista && tieneCriterios(t))
+    : undefined
   const vistaPerdida =
     creados.lista &&
-    ((esVistaCreada(vista) && !elementoDe(vista)) || (vista.startsWith('informacion_tabla_') && !infoTabla))
+    ((esVistaCreada(vista) && !elementoDe(vista)) ||
+      (vista.startsWith('informacion_tabla_') && !infoTabla) ||
+      (vista.startsWith('evaluacion_tabla_') && !criteriosTabla))
   // "Usuarios" sin ser administrador (p. ej. al cerrar sesión): a la portada
   const sinPermiso = vista === 'usuarios' && !admin
   useEffect(() => {
@@ -445,6 +455,23 @@ function App() {
           tablas={creados.tablas}
           publicados={!editable}
           onVolver={ir(`tabla_${infoTabla.id}`)}
+        />
+      )
+    }
+
+    // Criterios de evaluación de una tabla creada (todos; los editores los cambian)
+    if (vista.startsWith('evaluacion_tabla_')) {
+      if (!criteriosTabla) return <p className="cargando-pantalla">Cargando…</p>
+      return (
+        <CriteriosTabla
+          key={vista}
+          tabla={criteriosTabla}
+          editable={editable}
+          onVolver={ir(`tabla_${criteriosTabla.id}`)}
+          onGuardado={async () => {
+            await creados.recargar()
+            publicacion.revisar()
+          }}
         />
       )
     }

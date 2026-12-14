@@ -1,0 +1,4 @@
+/* Los nombres de las opciones pueden ser largos: se parten en renglones en lugar de ensanchar la matriz */
+.criterios-tabla .editor-matriz th {
+  overflow-wrap: anywhere;
+}
