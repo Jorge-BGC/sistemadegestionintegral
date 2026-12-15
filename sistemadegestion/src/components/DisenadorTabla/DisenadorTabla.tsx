@@ -288,7 +288,7 @@ function DisenadorTabla(props: Props) {
               <input
                 value={diseno.nombre}
                 maxLength={80}
-                placeholder="Matriz de Desechos"
+                placeholder="Matriz de X"
                 onChange={(e) => cambiar({ nombre: e.target.value })}
               />
               <small>Es el texto de su botón.</small>
@@ -298,7 +298,7 @@ function DisenadorTabla(props: Props) {
               <input
                 value={diseno.nombreRegistro}
                 maxLength={40}
-                placeholder="desecho"
+                placeholder="registro"
                 onChange={(e) => cambiar({ nombreRegistro: e.target.value })}
               />
               <small>En singular: el botón dirá “Agregar {registro}”.</small>
