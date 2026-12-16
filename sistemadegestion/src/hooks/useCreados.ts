@@ -6,37 +6,56 @@ import type { ElementoCreado, EstructuraMatrices, TablaPersonalizada } from '../
 type Creados = { elementos: ElementoCreado[]; tablas: TablaPersonalizada[]; matrices: EstructuraMatrices }
 const NADA: Creados = { elementos: [], tablas: [], matrices: { columnas: {}, originales: {} } }
 
+type Lectura = { parcial: Partial<Creados>; error: string | null }
+
 // Lo creado desde el sitio: botones (páginas, tablas, archivos) y la definición de las tablas. Los editores
-// ven todo; el modo lectura, lo publicado (lo decide la base). Sin las migraciones, simplemente no hay nada.
-async function leer(): Promise<Creados> {
-  const [elementos, tablas, matrices] = await Promise.all([listarElementos(), listarTablas(), leerEstructuraMatrices()])
-  return { elementos, tablas, matrices }
+// ven todo; el modo lectura, lo publicado (lo decide la base). Cada parte se lee por separado: si una falla, las
+// demás se muestran igual y se avisa cuál faltó (antes, un solo error ocultaba todo lo creado).
+async function leer(): Promise<Lectura> {
+  const [elementos, tablas, matrices] = await Promise.allSettled([
+    listarElementos(),
+    listarTablas(),
+    leerEstructuraMatrices(),
+  ])
+  const parcial: Partial<Creados> = {}
+  const fallas: string[] = []
+  if (elementos.status === 'fulfilled') parcial.elementos = elementos.value
+  else fallas.push('los botones creados')
+  if (tablas.status === 'fulfilled') parcial.tablas = tablas.value
+  else fallas.push('las tablas creadas')
+  if (matrices.status === 'fulfilled') parcial.matrices = matrices.value
+  else fallas.push('las columnas propias de las matrices')
+  return { parcial, error: fallas.length ? `No se pudieron cargar ${fallas.join(', ')}.` : null }
 }
 
 export function useCreados(editor: string | null) {
   const [creados, setCreados] = useState<Creados>(NADA)
   // Ya se leyó al menos una vez (para saber si algo de verdad no existe)
   const [lista, setLista] = useState(false)
+  // Qué no se pudo leer en la última lectura (null: todo bien)
+  const [error, setError] = useState<string | null>(null)
+
+  // Al recargar, lo que falló conserva lo último que se había leído; al entrar o salir del modo editor, queda vacío
+  // (no se siguen mostrando botones sin publicar a quien ya no es editor)
+  const aplicar = useCallback(({ parcial, error }: Lectura, conservar: boolean) => {
+    setCreados((antes) => ({ ...(conservar ? antes : NADA), ...parcial }))
+    setError(error)
+  }, [])
 
   useEffect(() => {
     let vigente = true
     leer()
-      .then((c) => vigente && setCreados(c))
-      .catch(() => vigente && setCreados(NADA))
+      .then((l) => vigente && aplicar(l, false))
       .finally(() => vigente && setLista(true))
     return () => {
       vigente = false
     }
-  }, [editor])
+  }, [editor, aplicar])
 
   // Vuelve a leer y termina cuando ya está al día (p. ej. antes de abrir algo recién creado)
   const recargar = useCallback(async () => {
-    try {
-      setCreados(await leer())
-    } catch {
-      setCreados(NADA)
-    }
-  }, [])
+    aplicar(await leer(), true)
+  }, [aplicar])
 
-  return { ...creados, lista, recargar }
+  return { ...creados, lista, error, recargar }
 }

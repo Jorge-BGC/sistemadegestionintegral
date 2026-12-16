@@ -75,6 +75,24 @@
   grid-column: 1 / -1;
 }
 
+/* Casilla con su explicación debajo (p. ej. Mostrar Información Visual) */
+.disenador-campos label.disenador-opcion {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 2px;
+  cursor: pointer;
+}
+
+.disenador-opcion input {
+  accent-color: var(--accent);
+}
+
+.disenador-opcion small {
+  grid-column: 2;
+}
+
 .disenador-campos label > span {
   font-size: 13px;
   font-weight: 600;

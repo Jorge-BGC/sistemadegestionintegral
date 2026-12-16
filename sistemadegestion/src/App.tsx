@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import AccionesTabla from './components/AccionesTabla/AccionesTabla'
+import AvisoCarga from './components/AvisoCarga/AvisoCarga'
 import BarraSesion from './components/BarraSesion/BarraSesion'
 import Bienvenida from './components/Bienvenida/Bienvenida'
 import Confirmacion from './components/Confirmacion/Confirmacion'
@@ -214,7 +215,7 @@ function App() {
               tabla={t}
               editable={ctx.editable}
               onEditar={() => setVista(`estructura_${t.id}`)}
-              onInformacion={() => setVista(`informacion_tabla_${t.id}`)}
+              onInformacion={t.informacionVisual ? () => setVista(`informacion_tabla_${t.id}`) : undefined}
               onCriterios={tieneCriterios(t) ? () => setVista(`evaluacion_tabla_${t.id}`) : undefined}
               onEliminada={async () => {
                 const padre = creados.elementos.find((e) => e.tablaId === t.id)?.menu ?? 'inicio'
@@ -266,14 +267,16 @@ function App() {
 
   // Algo creado que ya no existe o que no se puede ver (p. ej. sin publicar, al cerrar sesión): a la portada
   const infoTabla = vista.startsWith('informacion_tabla_')
-    ? creados.tablas.find((t) => `informacion_tabla_${t.id}` === vista)
+    ? creados.tablas.find((t) => `informacion_tabla_${t.id}` === vista && t.informacionVisual)
     : undefined
   // Criterios de evaluación de una tabla creada (mientras tenga una matriz de cruce)
   const criteriosTabla = vista.startsWith('evaluacion_tabla_')
     ? creados.tablas.find((t) => `evaluacion_tabla_${t.id}` === vista && tieneCriterios(t))
     : undefined
+  // Si algo no se pudo cargar no se sabe si de verdad no existe: no se sale de la pantalla
   const vistaPerdida =
     creados.lista &&
+    !creados.error &&
     ((esVistaCreada(vista) && !elementoDe(vista)) ||
       (vista.startsWith('informacion_tabla_') && !infoTabla) ||
       (vista.startsWith('evaluacion_tabla_') && !criteriosTabla))
@@ -612,6 +615,7 @@ function App() {
   return (
     <>
       <Suspense fallback={<p className="cargando-pantalla">Cargando…</p>}>{pantalla()}</Suspense>
+      {creados.error && <AvisoCarga mensaje={creados.error} onReintentar={creados.recargar} />}
       {editor && (
         <BarraSesion
           editor={editor}

@@ -50,6 +50,8 @@ export type TablaPersonalizada = {
   descripcion: string
   // false: aún no se publica (solo la ven los editores)
   publicada: boolean
+  // false: la tabla no muestra el botón "Información Visual" (migración 20261216000000)
+  informacionVisual: boolean
   columnas: ColumnaPersonalizada[]
 }
 
@@ -83,6 +85,7 @@ export type DisenoTabla = {
   nombre: string
   nombreRegistro: string
   descripcion: string
+  informacionVisual: boolean
   columnas: ColumnaBorrador[]
 }
 

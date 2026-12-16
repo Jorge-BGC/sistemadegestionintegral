@@ -55,6 +55,7 @@ export const disenoDe = (t: TablaPersonalizada): DisenoTabla => ({
   nombre: t.nombre,
   nombreRegistro: t.nombreRegistro,
   descripcion: t.descripcion,
+  informacionVisual: t.informacionVisual,
   columnas: columnasDe(t.columnas),
 })
 

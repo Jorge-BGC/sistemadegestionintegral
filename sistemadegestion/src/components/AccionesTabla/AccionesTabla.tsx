@@ -13,8 +13,8 @@ type Props = {
   onEliminada: () => void
   // Abre "Editar estructura"
   onEditar: () => void
-  // Abre la Información Visual de la tabla (para todos)
-  onInformacion: () => void
+  // Abre la Información Visual de la tabla (para todos); sin él, la tabla no la muestra
+  onInformacion?: () => void
   // Abre los criterios de evaluación (para todos), si la tabla tiene una matriz de cruce
   onCriterios?: () => void
 }
@@ -48,10 +48,12 @@ function AccionesTabla({ tabla, editable, onEliminada, onEditar, onInformacion, 
           <p className="acciones-tabla-nota">Tabla nueva: los visitantes la verán cuando publiques los cambios.</p>
         )}
       </div>
-      <button type="button" className="acciones-tabla-eliminar acciones-tabla-editar" onClick={onInformacion}>
-        <Icono nombre="grafica" />
-        Información Visual
-      </button>
+      {onInformacion && (
+        <button type="button" className="acciones-tabla-eliminar acciones-tabla-editar" onClick={onInformacion}>
+          <Icono nombre="grafica" />
+          Información Visual
+        </button>
+      )}
       {onCriterios && (
         <button type="button" className="acciones-tabla-eliminar acciones-tabla-editar" onClick={onCriterios}>
           <Icono nombre="info" />

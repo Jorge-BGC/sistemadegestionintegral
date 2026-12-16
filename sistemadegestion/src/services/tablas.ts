@@ -27,7 +27,7 @@ const conDefectos = (c: ColumnaPersonalizada): ColumnaPersonalizada => ({
 export async function listarTablas(): Promise<TablaPersonalizada[]> {
   const { data, error } = await supabase
     .from('tablas_personalizadas')
-    .select('id, nombre, nombre_registro, descripcion, publicada, columnas_personalizadas(*)')
+    .select('id, nombre, nombre_registro, descripcion, publicada, informacion_visual, columnas_personalizadas(*)')
     .order('id')
   if (error) throw new Error(`Tablas creadas: ${error.message}`)
   return data.map((t) => ({
@@ -36,6 +36,7 @@ export async function listarTablas(): Promise<TablaPersonalizada[]> {
     nombreRegistro: t.nombre_registro,
     descripcion: t.descripcion,
     publicada: t.publicada,
+    informacionVisual: t.informacion_visual,
     columnas: [...(t.columnas_personalizadas as ColumnaPersonalizada[])]
       .map(conDefectos)
       .sort((a, b) => a.orden - b.orden),
@@ -56,6 +57,7 @@ const datosDe = (d: DisenoTabla) => ({
   nombre: d.nombre,
   nombre_registro: d.nombreRegistro,
   descripcion: d.descripcion,
+  informacion_visual: d.informacionVisual,
   columnas: d.columnas.map((c) => ({
     id: c.id,
     // Clave en el diseñador: los cálculos se refieren a las columnas por ella

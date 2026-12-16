@@ -82,8 +82,20 @@ function DisenadorTabla(props: Props) {
     'tabla' in props
       ? disenoDe(props.tabla)
       : 'matriz' in props
-        ? { nombre: '', nombreRegistro: '', descripcion: '', columnas: columnasDe(props.propias) }
-        : { nombre: props.nombreInicial ?? '', nombreRegistro: '', descripcion: '', columnas: [columnaNueva()] },
+        ? {
+            nombre: '',
+            nombreRegistro: '',
+            descripcion: '',
+            informacionVisual: true,
+            columnas: columnasDe(props.propias),
+          }
+        : {
+            nombre: props.nombreInicial ?? '',
+            nombreRegistro: '',
+            descripcion: '',
+            informacionVisual: true,
+            columnas: [columnaNueva()],
+          },
   )
   // Matriz: columnas originales (encabezado nuevo y si se oculta)
   const [originales, setOriginales] = useState<OriginalBorrador[]>(() =>
@@ -312,6 +324,17 @@ function DisenadorTabla(props: Props) {
                 placeholder="Para qué sirve la tabla; se muestra arriba de ella"
                 onChange={(e) => cambiar({ descripcion: e.target.value })}
               />
+            </label>
+            <label className="ancho disenador-opcion">
+              <input
+                type="checkbox"
+                checked={diseno.informacionVisual}
+                onChange={(e) => cambiar({ informacionVisual: e.target.checked })}
+              />
+              <span>Mostrar Información Visual</span>
+              <small>
+                Si la desmarcas, la tabla no tendrá el botón “Información Visual” (sus datos no se pierden).
+              </small>
             </label>
           </div>
         </section>
