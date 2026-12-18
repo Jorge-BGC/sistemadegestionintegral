@@ -254,9 +254,13 @@
   object-fit: contain;
 }
 
-/* Eliminar (solo botones creados desde el sitio): junto al lápiz, en la misma esquina del botón */
-.bienvenida-item .bienvenida-eliminar {
+/* Ojo (ocultar) junto al lápiz y, en los botones creados desde el sitio, eliminar junto al ojo: en la misma esquina */
+.bienvenida-item .bienvenida-ojo {
   right: 24px;
+}
+
+.bienvenida-item .bienvenida-eliminar {
+  right: 58px;
 }
 
 .bienvenida-eliminar:hover {

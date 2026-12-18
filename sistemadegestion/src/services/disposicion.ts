@@ -35,10 +35,18 @@ export type DatosMenus = {
   ocultos: Map<string, Set<string>>
 }
 
+// Orden de los menús. Lo publicado se lee con disposicion_publicada() (20261218000000), que no incluye los menús ni
+// los botones ocultos; si esa función aún no existe (migración sin aplicar), se lee la tabla como antes
+async function leerOrdenes(publicados: boolean) {
+  if (!publicados) return supabase.from('disposicion_menus').select('menu, orden')
+  const r = await supabase.rpc('disposicion_publicada')
+  return r.error ? supabase.from('disposicion_menus_publicados').select('menu, orden') : r
+}
+
 export async function leerMenus(publicados: boolean): Promise<DatosMenus> {
   const sufijo = publicados ? '_publicados' : ''
   const [ordenes, personal, ocultas] = await Promise.all([
-    supabase.from(`disposicion_menus${sufijo}`).select('menu, orden'),
+    leerOrdenes(publicados),
     supabase.from(`personalizacion_menus${sufijo}`).select('menu, elemento, texto, color, icono'),
     supabase.from(`botones_ocultos${sufijo}`).select('menu, elemento'),
   ])
@@ -54,13 +62,13 @@ export async function leerMenus(publicados: boolean): Promise<DatosMenus> {
   const ocultos = new Map<string, Set<string>>()
   for (const o of ocultas.data ?? []) ocultos.set(o.menu, new Set([...(ocultos.get(o.menu) ?? []), o.elemento]))
   return {
-    ordenes: new Map(ordenes.data.map((d) => [d.menu as string, d.orden as string[]])),
+    ordenes: new Map((ordenes.data as { menu: string; orden: string[] }[]).map((d) => [d.menu, d.orden])),
     personalizacion,
     ocultos,
   }
 }
 
-// Ocultar o restaurar un botón original (los creados desde el sitio se eliminan, no se ocultan)
+// Ocultar o restaurar un botón de un menú, original o creado desde el sitio (por su nombre original; no borra nada)
 export async function ocultarBoton(menu: string, elemento: string, ocultar: boolean) {
   const { error } = ocultar
     ? // Si ya estaba oculto no pasa nada (solo requiere permiso de insertar)

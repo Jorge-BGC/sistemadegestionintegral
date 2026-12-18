@@ -17,9 +17,6 @@ export type OpcionInicio = {
   onAbrir: () => void
   // Botones creados desde el sitio: en el Modo editor se pueden eliminar (la base solo lo permite si está vacío)
   onEliminar?: () => Promise<void>
-  // Botones originales (del código): en el Modo editor se pueden ocultar si están vacíos. Devuelve por qué no
-  // está vacío ("tiene 7 registros") o null si se puede ocultar
-  contenido?: () => Promise<string | null>
 }
 
 type Props = {
@@ -35,7 +32,7 @@ type Props = {
   orden?: string[]
   // Nombre y color de cada botón y texto del título (TITULO), si se cambiaron
   personalizacion?: Map<string, Personalizacion>
-  // Botones originales ocultos de este menú (nombres originales): no se muestran
+  // Botones ocultos de este menú (originales o creados, por su nombre original): no se muestran
   ocultos?: Set<string>
   // Solo editores: "Modo editor" (ordenar arrastrando y editar con el lápiz) y cómo guardar
   editor?: {
@@ -44,7 +41,7 @@ type Props = {
     onGuardarElemento: (elemento: string, p: Personalizacion, archivo: File | null) => Promise<void>
     // "Crear": un botón nuevo en este menú (página, tabla o archivo)
     onCrear?: (nombre: string, tipo: TipoElemento) => Promise<void>
-    // Ocultar (true) o restaurar (false) un botón original
+    // Ocultar (true, el ojo) o restaurar (false) un botón principal, original o creado
     onOcultar?: (titulo: string, ocultar: boolean) => Promise<void>
   }
 }
@@ -72,8 +69,8 @@ function Bienvenida({
   editor,
 }: Props) {
   const originales = [...fijas, ...(extras ?? [])].filter((o) => !ocultos?.has(o.titulo))
-  // Los originales que están ocultos (para "Restaurar" en el Modo editor)
-  const escondidos = fijas.filter((o) => ocultos?.has(o.titulo))
+  // Los que están ocultos (para "Restaurar" en el Modo editor)
+  const escondidos = [...fijas, ...(extras ?? [])].filter((o) => ocultos?.has(o.titulo))
   const opciones = ordenarPor(originales, orden)
   // Orden que se está acomodando; null = fuera del modo editor
   const [acomodo, setAcomodo] = useState<string[] | null>(null)
@@ -184,7 +181,19 @@ function Bienvenida({
     )
   }
 
-  // En modo editor: cada botón con su lápiz; los principales además se arrastran
+  // Ojo: oculta el botón al momento (sin revisar si tiene información: no se borra nada). Se guarda el orden que
+  // se está acomodando sin él
+  async function ocultar(clave: string) {
+    setError(null)
+    try {
+      await editor!.onOcultar!(clave, true)
+      setAcomodo((a) => a && a.filter((t) => t !== clave))
+    } catch (e) {
+      setError(`No se pudo ocultar: ${(e as Error).message}`)
+    }
+  }
+
+  // En modo editor: cada botón con su lápiz; los principales además se arrastran y tienen el ojo
   const item = (clave: string, arrastrable: boolean) => (
     <div
       key={clave}
@@ -218,7 +227,20 @@ function Bienvenida({
         {texto(clave)}
       </span>
       {lapiz(clave, texto(clave))}
-      {(porClave.get(clave)?.onEliminar || (porClave.get(clave)?.contenido && editor?.onOcultar)) && (
+      {arrastrable && editor?.onOcultar && (
+        <button
+          type="button"
+          className="bienvenida-lapiz bienvenida-ojo"
+          onClick={() => ocultar(clave)}
+          title={`Ocultar “${texto(clave)}” (no se borra nada; se restaura abajo, en Ocultos)`}
+          aria-label={`Ocultar ${texto(clave)}`}
+          draggable={false}
+          onDragStart={(e) => e.preventDefault()}
+        >
+          <Icono nombre="ocultar" />
+        </button>
+      )}
+      {porClave.get(clave)?.onEliminar && (
         <button
           type="button"
           className="bienvenida-lapiz bienvenida-eliminar"
@@ -297,7 +319,8 @@ function Bienvenida({
           {modo ? (
             <>
               <span className="bienvenida-disposicion-ayuda">
-                Arrastra para ordenar · <Icono nombre="editar" /> cambia nombre, color e icono
+                Arrastra para ordenar · <Icono nombre="editar" /> cambia nombre, color e icono ·{' '}
+                <Icono nombre="ocultar" /> oculta sin borrar
               </span>
               <button
                 type="button"
@@ -335,7 +358,7 @@ function Bienvenida({
       {editor?.onCrear && creando && (
         <CrearElemento
           donde={tituloVisible}
-          ocupados={[...originales, ...(secundarias ?? [])].flatMap((o) => [o.titulo, texto(o.titulo)])}
+          ocupados={[...originales, ...escondidos, ...(secundarias ?? [])].flatMap((o) => [o.titulo, texto(o.titulo)])}
           onCrear={async (nombre, tipo) => {
             await editor.onCrear!(nombre, tipo)
             setCreando(false)
@@ -347,11 +370,7 @@ function Bienvenida({
       {porEliminar && (
         <Confirmacion
           titulo="Eliminar botón"
-          mensaje={
-            porEliminar.onEliminar
-              ? `Se eliminará «${texto(porEliminar.titulo)}». Solo se puede si está vacío: una página sin botones, una tabla sin registros o un archivo sin archivo (ni en el borrador ni publicado). Esta acción no se puede deshacer.`
-              : `Se quitará «${texto(porEliminar.titulo)}» de este menú. Solo se puede si no tiene información (registros, archivo o botones). No se borra ningún dato y se puede restaurar desde el Modo editor.`
-          }
+          mensaje={`Se eliminará «${texto(porEliminar.titulo)}». Solo se puede si está vacío: una página sin botones, una tabla sin registros o un archivo sin archivo (ni en el borrador ni publicado). Esta acción no se puede deshacer. Si solo quieres que no se vea, usa el ojo.`}
           confirmar="Eliminar"
           peligro
           onConfirmar={async () => {
@@ -359,13 +378,7 @@ function Bienvenida({
             setPorEliminar(null)
             setError(null)
             try {
-              if (o.onEliminar) {
-                await o.onEliminar()
-              } else {
-                const motivo = await o.contenido!()
-                if (motivo) throw new Error(`«${texto(o.titulo)}» ${motivo}`)
-                await editor!.onOcultar!(o.titulo, true)
-              }
+              await o.onEliminar!()
               setAcomodo((a) => a && a.filter((t) => t !== o.titulo))
             } catch (e) {
               setError(`No se pudo eliminar: ${(e as Error).message}`)

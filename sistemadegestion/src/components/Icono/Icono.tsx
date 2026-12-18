@@ -4,6 +4,9 @@ const iconos = {
   mas: <path d="M12 5v14M5 12h14" />,
   editar: <path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" />,
   borrar: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
+  ocultar: (
+    <path d="M3 3l18 18M10.6 6.1A9.6 9.6 0 0 1 12 6c5 0 9 6 9 6a16 16 0 0 1-2.7 3.3M6.6 7.6A16 16 0 0 0 3 12s4 6 9 6a9.4 9.4 0 0 0 4.4-1.1M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+  ),
   guardar: <path d="M5 12l5 5L20 7" />,
   cancelar: <path d="M6 6l12 12M18 6L6 18" />,
   atras: <path d="M15 6l-6 6 6 6" />,

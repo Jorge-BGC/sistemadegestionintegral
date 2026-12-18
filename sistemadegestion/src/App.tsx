@@ -25,7 +25,6 @@ import { MATRICES_RIESGOS, type MatrizRiesgos } from './config/matricesRiesgos'
 import { conColumnasPropias, encabezadosDe, moduloDeTabla } from './config/tablasPersonalizadas'
 import { useDisposicion } from './hooks/useDisposicion'
 import type { Personalizacion } from './services/disposicion'
-import { leerDocumento, type Documento } from './services/documentos'
 import { usePublicacion } from './hooks/usePublicacion'
 import { useSesion } from './hooks/useSesion'
 import { useCreados } from './hooks/useCreados'
@@ -125,68 +124,47 @@ function App() {
   // Botón creado que corresponde a una vista (página, tabla o archivo)
   const elementoDe = (v: Vista) => creados.elementos.find((e) => vistaDe(e) === v)
 
-  // ── Botones originales (los del código) de cada menú, y cómo saber si tienen información: solo se pueden
-  // ocultar (bote de basura del Modo editor) si están vacíos
-  type BotonFijo = { titulo: string; vista: Vista; contenido: () => Promise<string | null> }
-  const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
-  const conRegistros = (m: { listar: (publicados: boolean) => Promise<unknown[]> }) => async () => {
-    const [borrador, publicados] = await Promise.all([m.listar(false), m.listar(true)])
-    const n = Math.max(borrador.length, publicados.length)
-    return n ? `tiene ${plural(n, 'registro', 'registros')}` : null
-  }
-  const conArchivo = (doc: Documento) => async () => {
-    const [borrador, publicado] = await Promise.all([leerDocumento(doc, false), leerDocumento(doc, true)])
-    return borrador || publicado ? 'tiene un archivo' : null
-  }
-  const conBotones = (clave: string) => async () => {
-    const n = visibles(clave)
-    return n ? `tiene ${plural(n, 'botón', 'botones')}: elimínalos primero` : null
-  }
+  // ── Botones originales (los del código) de cada menú. En el Modo editor, el ojo los oculta (y también a los
+  // creados) sin borrar nada, tengan o no información
+  type BotonFijo = { titulo: string; vista: Vista }
   function fijos(clave: string): BotonFijo[] {
     switch (clave) {
       case 'inicio':
         return [
-          { titulo: 'Matriz de Riesgos', vista: 'riesgos', contenido: conBotones('riesgos') },
+          { titulo: 'Matriz de Riesgos', vista: 'riesgos' },
           {
             titulo: 'Evaluación de Oportunidades',
             vista: 'oportunidades_menu',
-            contenido: conBotones('oportunidades_menu'),
           },
           {
             titulo: 'Matriz de Aspectos e Impactos Ambientales',
             vista: 'ambiental',
-            contenido: conBotones('ambiental'),
           },
           ...DOCUMENTOS_PORTADA.map((d) => ({
             titulo: DOCUMENTOS[d].titulo,
             vista: d,
-            contenido: conArchivo(DOCUMENTOS[d]),
           })),
-          { titulo: 'Certificados', vista: 'certificados', contenido: conBotones('certificados') },
+          { titulo: 'Certificados', vista: 'certificados' },
         ]
       case 'riesgos':
         return (Object.keys(MATRICES_RIESGOS) as MatrizRiesgos[]).map((v) => ({
           titulo: MATRICES_RIESGOS[v].titulo,
           vista: v,
-          contenido: conRegistros(MATRICES_RIESGOS[v].modulo),
         }))
       case 'ambiental':
         return (Object.keys(MATRICES_ASPECTOS) as MatrizAspectos[]).map((v) => ({
           titulo: MATRICES_ASPECTOS[v].titulo,
           vista: v,
-          contenido: conRegistros(MATRICES_ASPECTOS[v].modulo),
         }))
       case 'oportunidades_menu':
         return (Object.keys(MATRICES_OPORTUNIDADES) as MatrizOportunidades[]).map((v) => ({
           titulo: MATRICES_OPORTUNIDADES[v].titulo,
           vista: v,
-          contenido: conRegistros(MATRICES_OPORTUNIDADES[v].modulo),
         }))
       case 'certificados':
         return (Object.keys(NORMAS) as Norma[]).map((n) => ({
           titulo: NORMAS[n],
           vista: menuNorma(n),
-          contenido: conBotones(menuNorma(n)),
         }))
       default: {
         const norma = (Object.keys(NORMAS) as Norma[]).find((n) => menuNorma(n) === clave)
@@ -194,15 +172,10 @@ function App() {
         return (Object.keys(IDIOMAS) as Idioma[]).map((i) => ({
           titulo: IDIOMAS[i],
           vista: claveCertificado(norma, i),
-          contenido: conArchivo(DOCUMENTOS[claveCertificado(norma, i)]),
         }))
       }
     }
   }
-  // Botones que se ven en un menú: los originales no ocultos más los creados
-  const visibles = (clave: string) =>
-    fijos(clave).filter((b) => !disposicion.ocultos(clave).has(b.titulo)).length +
-    creados.elementos.filter((e) => e.menu === clave).length
 
   // Un Modulo por tabla creada; se rehace solo si cambia la lista (useRegistros recarga si cambia el Modulo)
   const modulosTablas = useMemo(
@@ -307,8 +280,8 @@ function App() {
     const editable = editor !== null
     // Orden, nombres, colores y título de un menú y, para editores, el "Modo editor"
     const menu = (clave: string) => ({
-      // Botones originales del menú (los ocultos los quita Bienvenida)
-      opciones: fijos(clave).map((b) => ({ titulo: b.titulo, onAbrir: ir(b.vista), contenido: b.contenido })),
+      // Botones originales del menú (los ocultos, originales o creados, los quita Bienvenida)
+      opciones: fijos(clave).map((b) => ({ titulo: b.titulo, onAbrir: ir(b.vista) })),
       orden: disposicion.orden(clave),
       personalizacion: disposicion.personalizacion(clave),
       ocultos: disposicion.ocultos(clave),
@@ -336,6 +309,7 @@ function App() {
               await creados.recargar()
               publicacion.revisar()
             },
+            // Ojo del Modo editor: oculta o restaura cualquier botón principal (original o creado)
             onOcultar: async (titulo: string, ocultar: boolean) => {
               await disposicion.ocultar(clave, titulo, ocultar)
               publicacion.revisar()
