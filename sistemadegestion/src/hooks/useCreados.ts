@@ -32,6 +32,8 @@ export function useCreados(editor: string | null) {
   const [creados, setCreados] = useState<Creados>(NADA)
   // Ya se leyó al menos una vez (para saber si algo de verdad no existe)
   const [lista, setLista] = useState(false)
+  // Para quién se leyó lo que hay (undefined: aún nada); al día = leído para el editor actual
+  const [leidoPara, setLeidoPara] = useState<string | null | undefined>(undefined)
   // Qué no se pudo leer en la última lectura (null: todo bien)
   const [error, setError] = useState<string | null>(null)
 
@@ -46,7 +48,11 @@ export function useCreados(editor: string | null) {
     let vigente = true
     leer()
       .then((l) => vigente && aplicar(l, false))
-      .finally(() => vigente && setLista(true))
+      .finally(() => {
+        if (!vigente) return
+        setLista(true)
+        setLeidoPara(editor)
+      })
     return () => {
       vigente = false
     }
@@ -57,5 +63,5 @@ export function useCreados(editor: string | null) {
     aplicar(await leer(), true)
   }, [aplicar])
 
-  return { ...creados, lista, error, recargar }
+  return { ...creados, lista, alDia: leidoPara === editor, error, recargar }
 }

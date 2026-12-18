@@ -8,12 +8,15 @@ const VACIO: DatosMenus = { ordenes: new Map(), personalizacion: new Map(), ocul
 // lectura, lo publicado. Si las tablas aún no existen (migración sin ejecutar), todo queda como el original.
 export function useDisposicion(editor: string | null) {
   const [datos, setDatos] = useState<DatosMenus>(VACIO)
+  // Para quién se leyó lo que hay (undefined: aún nada). Mientras no sea el editor actual, no está listo
+  const [leidoPara, setLeidoPara] = useState<string | null | undefined>(undefined)
 
   useEffect(() => {
     let vigente = true
     leerMenus(editor === null)
       .then((d) => vigente && setDatos(d))
       .catch(() => vigente && setDatos(VACIO))
+      .finally(() => vigente && setLeidoPara(editor))
     return () => {
       vigente = false
     }
@@ -62,5 +65,6 @@ export function useDisposicion(editor: string | null) {
     })
   }, [])
 
-  return { orden, personalizacion, ocultos, ocultar, guardarOrden: guardarOrdenMenu, guardarElemento }
+  const listo = leidoPara === editor
+  return { listo, orden, personalizacion, ocultos, ocultar, guardarOrden: guardarOrdenMenu, guardarElemento }
 }

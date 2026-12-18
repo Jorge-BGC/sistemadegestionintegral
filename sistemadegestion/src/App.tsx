@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import AccionesTabla from './components/AccionesTabla/AccionesTabla'
 import AvisoCarga from './components/AvisoCarga/AvisoCarga'
+import PantallaCarga from './components/PantallaCarga/PantallaCarga'
 import BarraSesion from './components/BarraSesion/BarraSesion'
 import Bienvenida from './components/Bienvenida/Bienvenida'
 import Confirmacion from './components/Confirmacion/Confirmacion'
@@ -113,7 +114,7 @@ function quitarHash() {
 function App() {
   const [vista, setVista] = useState<Vista>('inicio')
   const ir = (v: Vista) => () => setVista(v)
-  const { editor, admin } = useSesion()
+  const { editor, admin, lista: sesionLista } = useSesion()
   const publicacion = usePublicacion(editor)
   const disposicion = useDisposicion(editor)
   const creados = useCreados(editor)
@@ -270,6 +271,15 @@ function App() {
     window.addEventListener('hashchange', revisar)
     return () => window.removeEventListener('hashchange', revisar)
   }, [])
+
+  // Pantalla de carga hasta saber quién entra y qué botones se ven (orden, ocultos y creados), para que no aparezca
+  // un momento lo que después se oculta. Si algo tarda más de 10 s, se muestra lo que haya
+  const [sinEsperar, setSinEsperar] = useState(false)
+  useEffect(() => {
+    const t = setTimeout(() => setSinEsperar(true), 10000)
+    return () => clearTimeout(t)
+  }, [])
+  const cargando = !sinEsperar && (!sesionLista || !disposicion.listo || !creados.alDia)
 
   function cerrarAcceso() {
     quitarHash()
@@ -585,6 +595,8 @@ function App() {
         )
     }
   }
+
+  if (cargando) return <PantallaCarga />
 
   return (
     <>
