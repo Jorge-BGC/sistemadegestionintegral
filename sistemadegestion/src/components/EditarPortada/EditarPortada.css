@@ -1,0 +1,89 @@
+.editar-portada {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Misma composición que el encabezado de la portada (Bienvenida.css, .bienvenida-heroe), en pequeño */
+.editar-portada-vista {
+  display: flex;
+  align-items: flex-end;
+  aspect-ratio: 1204 / 380;
+  padding: 18px 22px;
+  border-radius: 4px;
+  background:
+    linear-gradient(90deg, rgb(0 60 31 / 90%) 0%, rgb(0 60 31 / 62%) 45%, rgb(0 0 0 / 12%) 100%),
+    var(--foto) center / cover no-repeat;
+}
+
+.editar-portada-vista span {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #fff;
+}
+
+.editar-portada-ayuda {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.editar-portada-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.editar-portada-enlace {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.editar-portada-error {
+  margin: 0;
+  font-size: 13px;
+  color: var(--estado-mal);
+}
+
+.editar-portada footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.editar-portada-secundario,
+.editar-portada-guardar {
+  padding: 8px 18px;
+  border-radius: 4px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.editar-portada-secundario {
+  border: 1px solid var(--border-strong);
+  background: transparent;
+  color: var(--text-h);
+}
+
+.editar-portada-secundario:hover:not(:disabled) {
+  background: var(--group-bg);
+}
+
+.editar-portada-guardar {
+  border: none;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.editar-portada-guardar:hover:not(:disabled) {
+  background: var(--accent-hover);
+}

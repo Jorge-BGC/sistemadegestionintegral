@@ -5,8 +5,9 @@ import BotonIcono from '../BotonIcono/BotonIcono'
 import Confirmacion from '../Confirmacion/Confirmacion'
 import CrearElemento from '../CrearElemento/CrearElemento'
 import EditarElemento from '../EditarElemento/EditarElemento'
+import EditarPortada from '../EditarPortada/EditarPortada'
 import Icono from '../Icono/Icono'
-import { TITULO, ordenarPor, urlIcono } from '../../services/disposicion'
+import { FOTO, TITULO, ordenarPor, urlIcono } from '../../services/disposicion'
 import type { Personalizacion } from '../../services/disposicion'
 import { useBloquearNavegacion } from '../../hooks/useBloqueoNavegacion'
 import { useMarcarModoEditor } from '../../hooks/useModoEditor'
@@ -99,6 +100,10 @@ function Bienvenida({
     return ruta ? <img className="bienvenida-icono" src={urlIcono(ruta)} alt="" /> : null
   }
   const tituloVisible = personalizacion?.get(TITULO)?.texto ?? titulo
+  // Foto de la portada: la elegida en el Modo editor o, si no hay, la original
+  const rutaFoto = personalizacion?.get(FOTO)?.icono ?? null
+  const fotoVisible = rutaFoto ? urlIcono(rutaFoto) : foto
+  const [editandoFoto, setEditandoFoto] = useState(false)
   const porClave = new Map([...originales, ...(secundarias ?? [])].map((o) => [o.titulo, o]))
 
   const botones = (os: OpcionInicio[]) =>
@@ -276,10 +281,16 @@ function Bienvenida({
       {/* En la portada el título va sobre la foto de la planta, como en el SharePoint */}
       <div
         className={onVolver ? 'bienvenida-titulo' : 'bienvenida-titulo bienvenida-heroe'}
-        style={onVolver ? undefined : ({ '--foto': `url(${foto})` } as CSSProperties)}
+        style={onVolver ? undefined : ({ '--foto': `url("${fotoVisible}")` } as CSSProperties)}
       >
         <h1>{tituloVisible}</h1>
         {modo && lapiz(TITULO, 'el título')}
+        {modo && !onVolver && editor && (
+          <button type="button" className="bienvenida-cambiar-foto" onClick={() => setEditandoFoto(true)}>
+            <Icono nombre="editar" />
+            Cambiar imagen
+          </button>
+        )}
       </div>
 
       {acomodo ? (
@@ -406,6 +417,20 @@ function Bienvenida({
           actual={personalizacion?.get(editando)}
           onGuardar={(p, archivo) => editor.onGuardarElemento(editando, p, archivo)}
           onCerrar={() => setEditando(null)}
+        />
+      )}
+
+      {editor && editandoFoto && (
+        <EditarPortada
+          titulo={tituloVisible}
+          actual={fotoVisible}
+          original={foto}
+          cambiada={rutaFoto !== null}
+          // Se guarda como el icono del elemento FOTO; sin archivo (null) se vuelve a la original
+          onGuardar={(archivo) =>
+            editor.onGuardarElemento(FOTO, { texto: null, color: null, icono: null }, archivo)
+          }
+          onCerrar={() => setEditandoFoto(false)}
         />
       )}
     </main>

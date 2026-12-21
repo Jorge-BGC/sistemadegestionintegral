@@ -7,6 +7,8 @@ import { supabase } from './supabase'
 
 // Elemento de personalización que corresponde al título del menú
 export const TITULO = '#titulo'
+// Foto de la portada (menú "inicio"): se guarda como el icono de este elemento (columna icono, bucket iconos-menus)
+export const FOTO = '#foto'
 
 export type Personalizacion = {
   texto: string | null // null = el original

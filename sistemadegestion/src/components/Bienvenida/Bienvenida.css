@@ -357,6 +357,43 @@
   text-align: left;
 }
 
+/* Modo editor: botón para cambiar la foto, en la esquina superior derecha del encabezado */
+.bienvenida-heroe {
+  position: relative;
+}
+
+.bienvenida-cambiar-foto {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border: 1px solid rgb(255 255 255 / 70%);
+  border-radius: 4px;
+  background: rgb(0 0 0 / 45%);
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.bienvenida-cambiar-foto:hover {
+  background: rgb(0 0 0 / 65%);
+}
+
+.bienvenida-cambiar-foto:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.bienvenida-cambiar-foto .icono-svg {
+  width: 15px;
+  height: 15px;
+}
+
 .bienvenida-heroe h1 {
   color: #fff;
 }
