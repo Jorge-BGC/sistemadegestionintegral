@@ -4,7 +4,7 @@
   max-height: calc(100vh - 32px);
   padding: 0;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 4px;
   background: var(--surface);
   color: var(--text-h);
   box-shadow: 0 16px 48px rgb(0 0 0 / 30%);

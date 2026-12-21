@@ -5,7 +5,7 @@
   height: 32px;
   margin: 0 2px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 4px;
   background: transparent;
   color: var(--text-h);
   cursor: pointer;

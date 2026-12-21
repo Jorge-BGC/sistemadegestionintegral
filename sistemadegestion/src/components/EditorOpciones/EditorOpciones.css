@@ -35,7 +35,7 @@
   height: 28px;
   padding: 0;
   border: none;
-  border-radius: 6px;
+  border-radius: 4px;
   background: transparent;
   color: var(--text);
   cursor: pointer;
@@ -78,7 +78,7 @@
   gap: 6px;
   padding: 4px 10px;
   border: 1px dashed var(--border-strong);
-  border-radius: 8px;
+  border-radius: 4px;
   background: transparent;
   color: var(--text-h);
   font: inherit;

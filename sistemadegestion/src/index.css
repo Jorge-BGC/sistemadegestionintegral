@@ -1,19 +1,22 @@
 :root {
-  --text: #5b6470;
-  --text-h: #161d26;
-  --bg: #f5f6f7;
+  /* Paleta del sitio de SharePoint "Documentos ISO México" (tema Fluent de Styropek), para que ambos se vean iguales */
+  --text: #605e5c;
+  --text-h: #323130;
+  --bg: #f3f2f1;
   --surface: #fff;
-  --shadow: 0 1px 2px rgb(16 24 32 / 5%), 0 4px 16px rgb(16 24 32 / 5%);
-  --border: #e3e6ea;
-  --border-strong: #c3c9d1;
-  --header-bg: #fafbfb;
-  --group-bg: #eef1f4;
-  --row-hover: #f7f9fa;
-  --edit-bg: #eef6f0;
-  --accent: #1e7d43;
+  --shadow: 0 1.6px 3.6px rgb(0 0 0 / 13%), 0 0.3px 0.9px rgb(0 0 0 / 11%);
+  --border: #edebe9;
+  --border-strong: #c8c6c4;
+  --header-bg: #faf9f8;
+  --group-bg: #f3f2f1;
+  --row-hover: #f3f2f1;
+  --edit-bg: #eff9f4;
+  --accent: #006a36;
+  --accent-hover: #00512a;
+  --accent-suave: #eff9f4;
   --on-accent: #fff;
-  --alert-bg: #fef2f2;
-  --alert-text: #991b1b;
+  --alert-bg: #fde7e9;
+  --alert-text: #a4262c;
 
   /* Los colores de los niveles (Extremo, Prioritaria, Significativo…) vienen de la base: columna color de
      evaluacion_riesgos, evaluacion_oportunidades y evaluacion_aia (se eligen en "Criterios de evaluación") */
@@ -22,12 +25,16 @@
   --estado-bien: #1f8a52;
   --estado-proceso: #c08a1a;
   --estado-mal: #cf3f2e;
-  --estado-neutro: #c3c9d1;
+  --estado-neutro: #c8c6c4;
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
+  /* Alto de la franja superior (EncabezadoSitio: logo y nombre + ruta) */
+  --alto-encabezado: 104px;
+
+  --sans: 'Segoe UI', 'Segoe UI Web (West European)', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', sans-serif;
 
   font: 16px/145% var(--sans);
-  color-scheme: light dark;
+  /* Siempre claro, igual que el SharePoint (no sigue el modo oscuro de Windows) */
+  color-scheme: light;
   color: var(--text);
   background: var(--bg);
   font-synthesis: none;
@@ -36,38 +43,27 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #98a2ae;
-    --text-h: #eef1f4;
-    --bg: #111417;
-    --surface: #181c20;
-    --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 4px 16px rgb(0 0 0 / 22%);
-    --border: #2a3036;
-    --border-strong: #454d55;
-    --header-bg: #1d2126;
-    --group-bg: #23292f;
-    --row-hover: #1e2328;
-    --edit-bg: #1a2a20;
-    --accent: #6cc58a;
-    --on-accent: #0d1f14;
-    --alert-bg: #3b1d1d;
-    --alert-text: #fecaca;
-    --estado-bien: #25945a;
-    --estado-proceso: #c99320;
-    --estado-mal: #e04a3a;
-    --estado-neutro: #454d55;
-  }
-}
-
 body {
   margin: 0;
   background: var(--bg);
 }
 
+/* Franja arriba, pantalla en medio y pie abajo (aunque la pantalla sea corta) */
 #root {
+  display: flex;
+  flex-direction: column;
   min-height: 100svh;
   box-sizing: border-box;
+}
+
+.contenido-sitio {
+  flex: 1;
+}
+
+/* Los menús llenan el alto para centrar sus botones (las demás pantallas quedan como bloque, con su propio ancho) */
+.contenido-sitio:has(> .bienvenida) {
+  display: flex;
+  flex-direction: column;
 }
 
 h1 {

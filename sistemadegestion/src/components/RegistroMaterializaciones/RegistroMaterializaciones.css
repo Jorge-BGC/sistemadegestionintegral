@@ -138,7 +138,7 @@
 .materializacion-formulario textarea {
   padding: 8px 10px;
   border: 1px solid var(--border-strong);
-  border-radius: 6px;
+  border-radius: 4px;
   background: var(--bg);
   color: var(--text-h);
   font: inherit;
@@ -161,7 +161,7 @@
 .materializacion-cancelar,
 .materializacion-registrar {
   padding: 8px 18px;
-  border-radius: 8px;
+  border-radius: 4px;
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -191,7 +191,7 @@
 .materializacion-formulario .materializacion-aviso {
   padding: 8px 12px;
   border-left: 3px solid var(--estado-proceso);
-  border-radius: 0 6px 6px 0;
+  border-radius: 0 4px 4px 0;
   background: color-mix(in srgb, var(--estado-proceso) 10%, transparent);
   font-size: 13px;
 }
@@ -254,7 +254,7 @@
   max-width: calc(100vw - 32px);
   padding: 10px 18px;
   border-left: 4px solid var(--estado-bien);
-  border-radius: 8px;
+  border-radius: 4px;
   background: var(--bg);
   color: var(--text-h);
   font-size: 14px;

@@ -56,7 +56,7 @@
   width: 58px;
   height: 40px;
   padding: 0;
-  border-radius: 5px;
+  border-radius: 4px;
   background: var(--celda);
   box-shadow: inset 0 0 0 1px rgb(0 0 0 / 12%);
   color: #111;
@@ -72,7 +72,7 @@
   height: 100%;
   padding: 0 2px;
   border: none;
-  border-radius: 5px;
+  border-radius: 4px;
   /* Transparente: se ve el color real del nivel mientras se edita */
   background: transparent;
   box-shadow: inset 0 0 0 2px rgb(0 0 0 / 28%);

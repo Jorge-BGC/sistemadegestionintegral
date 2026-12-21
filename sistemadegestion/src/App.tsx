@@ -3,6 +3,8 @@ import AccionesTabla from './components/AccionesTabla/AccionesTabla'
 import AvisoCarga from './components/AvisoCarga/AvisoCarga'
 import PantallaCarga from './components/PantallaCarga/PantallaCarga'
 import BarraSesion from './components/BarraSesion/BarraSesion'
+import EncabezadoSitio, { type Miga } from './components/EncabezadoSitio/EncabezadoSitio'
+import PieSitio from './components/PieSitio/PieSitio'
 import Bienvenida from './components/Bienvenida/Bienvenida'
 import Confirmacion from './components/Confirmacion/Confirmacion'
 import InicioSesion from './components/InicioSesion/InicioSesion'
@@ -178,6 +180,46 @@ function App() {
     }
   }
 
+  // ── Ruta de la franja superior: de qué menú sale cada pantalla (el mismo al que lleva su flecha "Volver")
+  function padreDe(v: Vista): Vista | null {
+    if (v === 'inicio') return null
+    if (esMatrizRiesgos(v) || v === 'informacion') return 'riesgos'
+    if (esMatrizAspectos(v) || v === 'informacion_aspectos') return 'ambiental'
+    if (esMatrizOportunidades(v) || v === 'informacion_oportunidades') return 'oportunidades_menu'
+    if (esDocumento(v)) return DOCUMENTOS[v].menu
+    if (normaDeMenu(v)) return 'certificados'
+    const criterios = criteriosDeVista(v)
+    if (criterios) return MENU_CRITERIOS[criterios.clave]
+    if (v.startsWith('estructura_matriz_')) return MENU_MATRIZ[v.slice('estructura_matriz_'.length) as MatrizEditable]
+    if (v === 'crear_tabla') return (nuevaTabla?.menu as Vista | undefined) ?? 'inicio'
+    const deTabla = /^(estructura|informacion_tabla|evaluacion_tabla)_(\d+)$/.exec(v)
+    if (deTabla) return `tabla_${Number(deTabla[2])}`
+    if (esVistaCreada(v)) return (elementoDe(v)?.menu as Vista | undefined) ?? 'inicio'
+    return 'inicio'
+  }
+  // Nombre de cada pantalla: el de su botón en el menú de arriba (con el nombre cambiado en el Modo editor, si lo hay)
+  function nombreDe(v: Vista, padre: Vista | null): string {
+    if (v === 'inicio') return 'Inicio'
+    let original: string
+    if (v.startsWith('informacion')) original = 'Información Visual'
+    else if (v.startsWith('criterios_') || v.startsWith('evaluacion_tabla_')) original = CRITERIOS_EVALUACION
+    else if (v.startsWith('estructura_')) original = EDITAR_ESTRUCTURA
+    else if (v === 'usuarios') original = 'Usuarios'
+    else if (v === 'crear_tabla') original = nuevaTabla?.nombre ?? 'Tabla nueva'
+    else if (esVistaCreada(v)) original = elementoDe(v)?.nombre ?? ''
+    else original = (padre ? fijos(padre).find((b) => b.vista === v)?.titulo : undefined) ?? ''
+    return (padre ? disposicion.personalizacion(padre)?.get(original)?.texto : null) || original
+  }
+  function migas(v: Vista): Miga[] {
+    const ruta: Miga[] = []
+    for (let actual: Vista | null = v, vueltas = 0; actual && vueltas < 12; vueltas++) {
+      const padre = padreDe(actual)
+      ruta.unshift({ titulo: nombreDe(actual, padre), onIr: actual === v ? undefined : ir(actual) })
+      actual = padre
+    }
+    return ruta
+  }
+
   // Un Modulo por tabla creada; se rehace solo si cambia la lista (useRegistros recarga si cambia el Modulo)
   const modulosTablas = useMemo(
     () =>
@@ -259,11 +301,6 @@ function App() {
   useEffect(() => {
     if (vistaPerdida || sinPermiso) setVista('inicio')
   }, [vistaPerdida, sinPermiso])
-
-  // Con sesión, la barra fija del editor ocupa la esquina superior: las pantallas bajan para no quedar debajo
-  useEffect(() => {
-    document.body.classList.toggle('con-sesion', editor !== null)
-  }, [editor])
 
   // Por si se escribe #editar con la página ya abierta
   useEffect(() => {
@@ -600,18 +637,23 @@ function App() {
 
   return (
     <>
-      <Suspense fallback={<p className="cargando-pantalla">Cargando…</p>}>{pantalla()}</Suspense>
+      <EncabezadoSitio migas={migas(vista)} onInicio={ir('inicio')}>
+        {editor && (
+          <BarraSesion
+            editor={editor}
+            pendiente={publicacion.pendiente}
+            publicando={publicacion.publicando}
+            error={publicacion.error}
+            onPublicar={publicacion.pedirPublicar}
+            onCerrarSesion={cerrarSesion}
+          />
+        )}
+      </EncabezadoSitio>
+      <div className="contenido-sitio">
+        <Suspense fallback={<p className="cargando-pantalla">Cargando…</p>}>{pantalla()}</Suspense>
+      </div>
+      <PieSitio editor={editor} onCambio={publicacion.revisar} />
       {creados.error && <AvisoCarga mensaje={creados.error} onReintentar={creados.recargar} />}
-      {editor && (
-        <BarraSesion
-          editor={editor}
-          pendiente={publicacion.pendiente}
-          publicando={publicacion.publicando}
-          error={publicacion.error}
-          onPublicar={publicacion.pedirPublicar}
-          onCerrarSesion={cerrarSesion}
-        />
-      )}
       {editor && publicacion.confirmando && (
         <Confirmacion
           titulo="Publicar cambios"

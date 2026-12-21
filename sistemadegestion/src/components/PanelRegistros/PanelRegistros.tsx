@@ -12,6 +12,7 @@ import { useRegistros } from '../../hooks/useRegistros'
 import { NUEVO } from '../../types/registros'
 import type { Modulo, Registro } from '../../types/registros'
 import { desplazamiento } from '../../utils/desplazamiento'
+import { useBloquearNavegacion } from '../../hooks/useBloqueoNavegacion'
 import './PanelRegistros.css'
 
 type Props<R extends Registro, I, B, C> = {
@@ -33,6 +34,8 @@ function PanelRegistros<R extends Registro, I, B, C>({
   onCambio,
 }: Props<R, I, B, C>) {
   const r = useRegistros(modulo, editable, onCambio)
+  // Con una fila en edición no se sale desde la franja (tampoco con la flecha)
+  useBloquearNavegacion(r.editando !== null)
   const { cancelar } = r
   // Historial abierto: de un registro (su número) o de toda la tabla; solo editores y si el módulo lo tiene
   const [historial, setHistorial] = useState<number | 'tabla' | null>(null)

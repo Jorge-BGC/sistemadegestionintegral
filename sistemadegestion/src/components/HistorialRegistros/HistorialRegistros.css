@@ -14,7 +14,7 @@
   margin-bottom: -1px;
   padding: 8px 14px;
   border: 1px solid transparent;
-  border-radius: 8px 8px 0 0;
+  border-radius: 4px 4px 0 0;
   background: transparent;
   color: var(--text);
   font: inherit;
@@ -40,7 +40,7 @@
 .historial-aviso {
   margin: 0;
   padding: 8px 12px;
-  border-radius: 6px;
+  border-radius: 4px;
   background: color-mix(in srgb, var(--accent) 12%, transparent);
   color: var(--text-h);
   font-size: 14px;
@@ -62,7 +62,7 @@
   padding: 10px 12px;
   border: 1px solid var(--border);
   border-left: 3px solid var(--border-strong);
-  border-radius: 8px;
+  border-radius: 4px;
   font-size: 14px;
   color: var(--text-h);
 }
@@ -168,7 +168,7 @@
 .historial-restaurar button {
   padding: 6px 14px;
   border: 1px solid var(--accent);
-  border-radius: 8px;
+  border-radius: 4px;
   background: var(--accent);
   color: var(--on-accent);
   font: inherit;

@@ -1,0 +1,76 @@
+.editar-contacto {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.editar-contacto label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.editar-contacto input {
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text-h);
+  font: inherit;
+  font-weight: 400;
+}
+
+.editar-contacto input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.editar-contacto-ayuda {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.editar-contacto-error {
+  margin: 0;
+  font-size: 13px;
+  color: var(--estado-mal);
+}
+
+.editar-contacto footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.editar-contacto-cancelar,
+.editar-contacto-guardar {
+  padding: 8px 18px;
+  border-radius: 4px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.editar-contacto-cancelar {
+  border: 1px solid var(--border-strong);
+  background: transparent;
+  color: var(--text-h);
+}
+
+.editar-contacto-cancelar:hover:not(:disabled) {
+  background: var(--group-bg);
+}
+
+.editar-contacto-guardar {
+  border: none;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.editar-contacto-guardar:hover:not(:disabled) {
+  background: var(--accent-hover);
+}

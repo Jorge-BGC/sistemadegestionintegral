@@ -13,7 +13,7 @@
   margin-left: auto;
   padding: 7px 14px;
   border: 1px solid var(--border-strong);
-  border-radius: 999px;
+  border-radius: 4px;
   background: transparent;
   color: var(--text-h);
   font: inherit;

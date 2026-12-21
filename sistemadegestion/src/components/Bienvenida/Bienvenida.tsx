@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import type { DragEvent, KeyboardEvent } from 'react'
+import type { CSSProperties, DragEvent, KeyboardEvent } from 'react'
+import foto from '../../assets/portada.jpg'
 import BotonIcono from '../BotonIcono/BotonIcono'
 import Confirmacion from '../Confirmacion/Confirmacion'
 import CrearElemento from '../CrearElemento/CrearElemento'
@@ -7,6 +8,8 @@ import EditarElemento from '../EditarElemento/EditarElemento'
 import Icono from '../Icono/Icono'
 import { TITULO, ordenarPor, urlIcono } from '../../services/disposicion'
 import type { Personalizacion } from '../../services/disposicion'
+import { useBloquearNavegacion } from '../../hooks/useBloqueoNavegacion'
+import { useMarcarModoEditor } from '../../hooks/useModoEditor'
 import { estiloColor } from '../../utils/color'
 import type { TipoElemento } from '../../types/tablas'
 import './Bienvenida.css'
@@ -83,6 +86,10 @@ function Bienvenida({
   // Botón creado que espera confirmación para eliminarse
   const [porEliminar, setPorEliminar] = useState<OpcionInicio | null>(null)
   const modo = acomodo !== null
+  // Con el Modo editor abierto no se sale desde la franja (tampoco con la flecha)
+  useBloquearNavegacion(modo)
+  // El pie también se edita con el Modo editor (correos de contacto)
+  useMarcarModoEditor(modo)
 
   const texto = (clave: string) => personalizacion?.get(clave)?.texto ?? clave
   const color = (clave: string) => personalizacion?.get(clave)?.color ?? null
@@ -259,14 +266,18 @@ function Bienvenida({
   const original = editando === TITULO ? titulo : (porClave.get(editando ?? '')?.titulo ?? '')
 
   return (
-    <main className={modo ? 'bienvenida modo-editor' : 'bienvenida'}>
+    <main className={['bienvenida', onVolver ? '' : 'portada', modo ? 'modo-editor' : ''].filter(Boolean).join(' ')}>
       {onVolver && (
         <div className="bienvenida-volver">
           <BotonIcono icono="atras" titulo="Volver" onClick={onVolver} disabled={modo} />
         </div>
       )}
 
-      <div className="bienvenida-titulo">
+      {/* En la portada el título va sobre la foto de la planta, como en el SharePoint */}
+      <div
+        className={onVolver ? 'bienvenida-titulo' : 'bienvenida-titulo bienvenida-heroe'}
+        style={onVolver ? undefined : ({ '--foto': `url(${foto})` } as CSSProperties)}
+      >
         <h1>{tituloVisible}</h1>
         {modo && lapiz(TITULO, 'el título')}
       </div>

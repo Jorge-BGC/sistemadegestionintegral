@@ -4,7 +4,8 @@
   align-items: center;
   justify-content: center;
   gap: 32px;
-  min-height: 100svh;
+  /* El espacio entre la franja superior y el pie */
+  flex: 1;
   box-sizing: border-box;
   padding: 32px;
   text-align: center;
@@ -43,27 +44,38 @@
   gap: 10px;
   min-width: 260px;
   padding: 12px 28px;
-  border: none;
-  border-radius: 8px;
-  background: var(--accent);
-  color: var(--on-accent);
+  /* Como las tarjetas de "Accesos del sistema" del SharePoint: blancas con borde verde */
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text-h);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+  box-shadow: var(--shadow);
   transition:
     transform 0.2s ease,
     box-shadow 0.2s ease,
+    background 0.2s ease,
     filter 0.2s ease;
 }
 
-/* Se ilumina y se levanta ligeramente al pasar el cursor; baja al presionarlo */
+/* Los botones con color propio (elegido en Modo editor) conservan su relleno, sin el borde verde */
+.bienvenida-boton[style*='background'] {
+  border-color: transparent;
+}
+
+/* Se tiñe de verde claro y se levanta ligeramente al pasar el cursor; baja al presionarlo */
 .bienvenida-boton:hover {
-  filter: brightness(1.1);
+  background: var(--accent-suave);
   transform: translateY(-2px);
   box-shadow:
-    0 6px 16px color-mix(in srgb, var(--accent) 30%, transparent),
+    0 6px 16px color-mix(in srgb, var(--accent) 22%, transparent),
     0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.bienvenida-boton[style*='background']:hover {
+  filter: brightness(1.1);
 }
 
 .bienvenida-boton:active {
@@ -108,7 +120,7 @@
   max-width: calc(100vw - 32px);
   padding: 8px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 4px;
   background: var(--bg);
   box-shadow: 0 4px 14px rgb(0 0 0 / 0.18);
 }
@@ -116,7 +128,7 @@
 .bienvenida-disposicion-boton {
   padding: 7px 14px;
   border: 1px solid var(--border-strong);
-  border-radius: 8px;
+  border-radius: 4px;
   background: transparent;
   color: var(--text-h);
   font: inherit;
@@ -171,7 +183,7 @@
 .bienvenida-item {
   position: relative;
   display: inline-flex;
-  border-radius: 8px;
+  border-radius: 4px;
 }
 
 .bienvenida-item .bienvenida-boton {
@@ -300,14 +312,14 @@
   gap: 8px;
   padding: 4px 4px 4px 12px;
   border: 1px dashed var(--border-strong);
-  border-radius: 999px;
+  border-radius: 4px;
   color: var(--text-h);
 }
 
 .bienvenida-oculto button {
   padding: 3px 10px;
   border: 1px solid var(--accent);
-  border-radius: 999px;
+  border-radius: 4px;
   background: transparent;
   color: var(--accent);
   font: inherit;
@@ -319,4 +331,49 @@
 .bienvenida-oculto button:hover {
   background: var(--accent);
   color: var(--on-accent);
+}
+
+/* ───── Portada: título sobre la foto de la planta (como el encabezado del SharePoint) ───── */
+
+.bienvenida.portada {
+  justify-content: flex-start;
+  padding-top: 24px;
+}
+
+.bienvenida-heroe {
+  align-items: flex-end;
+  justify-content: flex-start;
+  width: 100%;
+  max-width: 1204px;
+  min-height: clamp(220px, 34vw, 380px);
+  box-sizing: border-box;
+  padding: clamp(24px, 4vw, 48px);
+  border-radius: 4px;
+  /* Degradado verde oscuro a la izquierda para que el texto blanco se lea, igual que en el SharePoint */
+  background:
+    linear-gradient(90deg, rgb(0 60 31 / 90%) 0%, rgb(0 60 31 / 62%) 45%, rgb(0 0 0 / 12%) 100%),
+    var(--foto) center / cover no-repeat;
+  box-shadow: var(--shadow);
+  text-align: left;
+}
+
+.bienvenida-heroe h1 {
+  color: #fff;
+}
+
+.bienvenida-heroe h1::after {
+  margin-left: 0;
+  background: #93d3b4;
+}
+
+/* Los botones principales de la portada ocupan el mismo ancho que la foto, repartido entre ellos */
+.bienvenida.portada .bienvenida-titulo + .bienvenida-acciones {
+  width: 100%;
+  max-width: 1204px;
+}
+
+.bienvenida.portada .bienvenida-titulo + .bienvenida-acciones > *,
+.bienvenida.portada .bienvenida-titulo + .bienvenida-acciones .bienvenida-boton {
+  flex: 1 1 220px;
+  min-width: 0;
 }

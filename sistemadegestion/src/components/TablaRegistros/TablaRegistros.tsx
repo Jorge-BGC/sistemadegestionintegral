@@ -1,5 +1,6 @@
 import FilaEdicion from '../FilaEdicion/FilaEdicion'
 import FilaRegistro from '../FilaRegistro/FilaRegistro'
+import { useTitulosFijos } from '../../hooks/useTitulosFijos'
 import { NUEVO } from '../../types/registros'
 import type { Cambiar, Editando, Grupo, Registro } from '../../types/registros'
 import './TablaRegistros.css'
@@ -48,6 +49,8 @@ function TablaRegistros<R extends Registro, B, C>({
   onCancelar,
 }: Props<R, B, C>) {
   const columnas = grupos.flatMap((g) => g.columnas)
+  // Los títulos se quedan visibles bajo la franja superior al bajar por los registros
+  const contenedor = useTitulosFijos<HTMLDivElement>()
   const conGrupos = grupos.some((g) => g.titulo)
   const totalColumnas = columnas.length + (editable ? 1 : 0)
 
@@ -76,7 +79,7 @@ function TablaRegistros<R extends Registro, B, C>({
         </datalist>
       ))}
 
-      <div className="tabla-contenedor">
+      <div className="tabla-contenedor" ref={contenedor}>
         <table className="matriz">
           <thead>
             {conGrupos && (

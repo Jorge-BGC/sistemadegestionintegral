@@ -1,0 +1,174 @@
+/* Igual que la cabecera del SharePoint: franja verde muy clara con el logo y el nombre del sitio y, debajo,
+   una barra blanca con la ruta (como su navegación "Inicio / Home · Documentos ISO") */
+.encabezado-sitio {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  height: var(--alto-encabezado);
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.encabezado-sitio-fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 60px;
+  box-sizing: border-box;
+  padding: 0 24px;
+  background: var(--accent-suave);
+}
+
+/* Logo y nombre: llevan al inicio, como el logo del SharePoint */
+.encabezado-sitio-marca {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 4px 6px;
+  margin-left: -6px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.encabezado-sitio-marca:disabled {
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+.encabezado-sitio-marca:focus-visible {
+  outline: 2px solid var(--accent);
+}
+
+.encabezado-sitio-logo {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+}
+
+.encabezado-sitio-titulo {
+  overflow: hidden;
+  font-size: 20px;
+  /* Alto de línea suficiente para que no se recorten la g, la p, etc. (overflow: hidden recorta lo que baja) */
+  line-height: 1.4;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text-h);
+}
+
+/* ───── Barra de navegación: ruta a la izquierda, SharePoint a la derecha ───── */
+
+.encabezado-sitio-navegacion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 43px;
+  padding: 0 24px;
+  font-size: 14px;
+}
+
+.encabezado-sitio-migas {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+  white-space: nowrap;
+}
+
+.encabezado-sitio-migas li {
+  min-width: 0;
+}
+
+.encabezado-sitio-migas button,
+.encabezado-sitio-migas span {
+  display: block;
+  overflow: hidden;
+  max-width: 280px;
+  padding: 4px 6px;
+  text-overflow: ellipsis;
+  line-height: 1.4;
+}
+
+.encabezado-sitio-migas button {
+  border: none;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.encabezado-sitio-migas button:hover:not(:disabled) {
+  background: var(--group-bg);
+  color: var(--text-h);
+}
+
+.encabezado-sitio-migas button:disabled {
+  opacity: 0.55;
+}
+
+/* La pantalla actual, subrayada en verde como la pestaña activa del SharePoint */
+.encabezado-sitio-migas span {
+  font-weight: 600;
+  color: var(--text-h);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+.encabezado-sitio-separador {
+  color: var(--text);
+}
+
+.encabezado-sitio-sharepoint {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: 2px;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.encabezado-sitio-sharepoint:hover {
+  background: var(--accent-suave);
+  color: var(--accent-hover);
+}
+
+.encabezado-sitio-sharepoint .icono-svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* En pantallas angostas: solo el logo arriba y, en la ruta, solo la pantalla actual y la anterior */
+@media (max-width: 640px) {
+  .encabezado-sitio-fila,
+  .encabezado-sitio-navegacion {
+    padding: 0 12px;
+  }
+
+  .encabezado-sitio-titulo {
+    display: none;
+  }
+
+  .encabezado-sitio-migas li:not(:nth-last-child(-n + 3)) {
+    display: none;
+  }
+}
+
+@media print {
+  .encabezado-sitio {
+    position: static;
+  }
+}

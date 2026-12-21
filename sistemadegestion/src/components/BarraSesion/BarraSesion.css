@@ -1,13 +1,7 @@
+/* Va dentro de la franja superior (EncabezadoSitio), a la derecha */
 .barra-sesion-contenedor {
-  position: fixed;
-  top: 12px;
-  right: 16px;
-  z-index: 10;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 6px;
-  max-width: calc(100vw - 32px);
+  position: relative;
+  min-width: 0;
 }
 
 .barra-sesion {
@@ -15,11 +9,6 @@
   align-items: center;
   gap: 8px;
   max-width: 100%;
-  padding: 6px 6px 6px 14px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--surface);
-  box-shadow: var(--shadow);
   font-size: 13px;
   color: var(--text);
 }
@@ -37,8 +26,8 @@
   gap: 6px;
   padding: 4px 12px;
   border: 1px solid var(--border-strong);
-  border-radius: 999px;
-  background: transparent;
+  border-radius: 2px;
+  background: var(--surface);
   color: var(--text-h);
   font: inherit;
   cursor: pointer;
@@ -84,16 +73,17 @@
   }
 }
 
+/* El error aparece debajo de la franja, sin moverla */
 .barra-sesion-error {
+  position: absolute;
+  top: calc(100% + 14px);
+  right: 0;
+  width: max-content;
+  max-width: calc(100vw - 32px);
   margin: 0;
   padding: 6px 12px;
-  border-radius: 8px;
+  border-radius: 4px;
   background: var(--alert-bg);
   color: var(--alert-text);
   font-size: 13px;
-}
-
-/* Espacio para la barra en dashboards y en la Información Visual */
-body.con-sesion .dashboard {
-  padding-top: 72px;
 }

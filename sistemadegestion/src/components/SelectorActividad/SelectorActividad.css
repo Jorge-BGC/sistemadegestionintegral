@@ -33,7 +33,7 @@
   margin: 0;
   padding: 10px 14px;
   border-left: 3px solid var(--accent);
-  border-radius: 0 6px 6px 0;
+  border-radius: 0 4px 4px 0;
   background: var(--edit-bg);
   color: var(--text-h);
   font-size: 14px;
@@ -45,7 +45,7 @@
   gap: 8px;
   padding: 14px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 4px;
 }
 
 .selector-actividad-riesgo-titulo {
@@ -71,7 +71,7 @@
 .selector-actividad-principal,
 .selector-actividad-secundario {
   padding: 8px 18px;
-  border-radius: 8px;
+  border-radius: 4px;
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -127,7 +127,7 @@
   margin: 4px 0 0;
   padding: 8px 12px;
   border-left: 3px solid var(--estado-proceso);
-  border-radius: 0 6px 6px 0;
+  border-radius: 0 4px 4px 0;
   background: color-mix(in srgb, var(--estado-proceso) 10%, transparent);
   font-size: 13px;
   color: var(--text-h);

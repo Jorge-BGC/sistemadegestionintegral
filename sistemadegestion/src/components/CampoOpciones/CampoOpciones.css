@@ -4,14 +4,14 @@
   gap: 2px;
   padding: 2px;
   border: 1px solid var(--border-strong);
-  border-radius: 8px;
+  border-radius: 4px;
   background: var(--bg);
 }
 
 .campo-opciones-opcion {
   padding: 5px 10px;
   border: none;
-  border-radius: 6px;
+  border-radius: 4px;
   background: transparent;
   color: var(--text);
   font: inherit;

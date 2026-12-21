@@ -20,6 +20,7 @@ import type {
   TablaPersonalizada,
   TipoColumna,
 } from '../../types/tablas'
+import { useBloquearNavegacion } from '../../hooks/useBloqueoNavegacion'
 import './DisenadorTabla.css'
 
 type Props = {
@@ -115,6 +116,8 @@ function DisenadorTabla(props: Props) {
     setOriginales((os) => os.map((o, j) => (j === i ? { ...o, ...parte } : o)))
   const [confirmando, setConfirmando] = useState(false)
   const [guardando, setGuardando] = useState(false)
+  // Mientras se guarda no se sale desde la franja (tampoco con la flecha)
+  useBloquearNavegacion(guardando)
   const [error, setError] = useState<string | null>(null)
 
   const destinos = destinosRelacion(props.tablas)

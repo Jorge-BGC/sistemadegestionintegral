@@ -1,42 +1,38 @@
 .tabla-contenedor {
   overflow-x: auto;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 4px;
   background: var(--surface);
   box-shadow: var(--shadow);
   scrollbar-width: thin;
   scrollbar-color: var(--border-strong) transparent;
 }
 
+/* Bordes separados (solo derecho e inferior por celda): con bordes colapsados, los títulos que bajan con la página
+   dejarían sus bordes atrás */
 .matriz {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   font-size: 14px;
   line-height: 1.4;
 }
 
 .matriz th,
 .matriz td {
-  border: 1px solid var(--border);
+  border: 0 solid var(--border);
+  border-width: 0 1px 1px 0;
   padding: 11px 12px;
   vertical-align: middle;
 }
 
 /* El contenedor ya dibuja el contorno: sin esto se vería doble */
-.matriz tr > :first-child {
-  border-left: none;
-}
-
 .matriz tr > :last-child {
-  border-right: none;
-}
-
-.matriz thead tr:first-child th {
-  border-top: none;
+  border-right-width: 0;
 }
 
 .matriz tbody tr:last-child td {
-  border-bottom: none;
+  border-bottom-width: 0;
 }
 
 .matriz th {
@@ -86,4 +82,27 @@
   display: inline-block;
   opacity: 0.85;
   font-style: italic;
+}
+
+/* Títulos fijos: al bajar por la página, TablaRegistros los recorre (--titulos-y) para que se queden justo debajo de
+   la franja superior mientras la tabla está a la vista */
+.matriz thead th {
+  position: relative;
+  z-index: 2;
+  transform: translateY(var(--titulos-y, 0px));
+}
+
+.matriz thead th.acciones-th[rowspan] {
+  z-index: 3;
+}
+
+/* Una sombra suave bajo los títulos mientras están despegados de su lugar */
+.tabla-contenedor.titulos-fijos .matriz thead tr:last-child th,
+.tabla-contenedor.titulos-fijos .matriz thead th[rowspan] {
+  box-shadow: 0 3px 6px rgb(0 0 0 / 10%);
+}
+
+/* Con grupos y Acciones, la última columna de la segunda fila no es la última de la tabla: lleva su borde */
+.matriz thead:has(th[rowspan]) tr:nth-child(2) > :last-child {
+  border-right-width: 1px;
 }

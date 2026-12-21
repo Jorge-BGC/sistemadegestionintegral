@@ -16,6 +16,9 @@ const iconos = {
   lista: <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />,
   grafica: <path d="M4 20h16M7 16v-5M12 16V6M17 16v-8" />,
   reloj: <path d="M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z" />,
+  // Enlace que abre otro sitio en una pestaña nueva
+  externo: <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />,
+  correo: <path d="M4 6h16v12H4zM4 7l8 6 8-6" />,
   // Asa de arrastre: seis puntos
   arrastrar: <path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" />,
 }
