@@ -1,0 +1,105 @@
+.pendientes-procesos-contexto {
+  max-width: 820px;
+  margin: 0 0 16px;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.pendientes-procesos-vacio,
+.pendientes-procesos-resumen {
+  margin: 0 0 16px;
+  font-size: 14px;
+  color: var(--text-h);
+}
+
+.pendientes-procesos-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Cada proceso, con el mismo aspecto que los pendientes de arriba de su matriz */
+.pendientes-procesos-grupo {
+  padding: 14px 18px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--estado-proceso);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--estado-proceso) 6%, var(--bg));
+}
+
+.pendientes-procesos-grupo header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-bottom: 10px;
+}
+
+.pendientes-procesos-grupo h2 {
+  margin: 0;
+  font-size: 16px;
+  color: var(--text-h);
+}
+
+.pendientes-procesos-total {
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--estado-proceso);
+  color: #1a1a1a;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.pendientes-procesos-abrir {
+  margin-left: auto;
+  padding: 5px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--accent);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pendientes-procesos-abrir:hover {
+  background: var(--accent-suave);
+}
+
+.pendientes-procesos-grupo > ul {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pendientes-procesos-grupo > ul > li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--text-h);
+}
+
+.pendientes-procesos-casilla {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 3px;
+  border: 2px solid var(--estado-proceso);
+  border-radius: 3px;
+}
+
+.pendientes-procesos-evento {
+  color: var(--text);
+}
+
+.pendientes-procesos-motivos {
+  margin: 3px 0 0;
+  padding-left: 16px;
+  font-size: 12px;
+  color: var(--text);
+}

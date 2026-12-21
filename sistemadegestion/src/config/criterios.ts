@@ -7,6 +7,7 @@ import type { Escala } from '../types/registros'
 export const CRITERIOS: Record<ClaveCriterios, DefinicionCriterios> = {
   riesgos: {
     clave: 'riesgos',
+    tablaRegistros: 'riesgos',
     seccion: 'Matriz de Riesgos',
     resultado: 'Nivel de riesgo',
     tituloNiveles: 'Niveles de riesgo',
@@ -19,6 +20,7 @@ export const CRITERIOS: Record<ClaveCriterios, DefinicionCriterios> = {
   },
   oportunidades: {
     clave: 'oportunidades',
+    tablaRegistros: 'oportunidades',
     seccion: 'Evaluación de Oportunidades',
     resultado: 'Viabilidad',
     tituloNiveles: 'Niveles de viabilidad',
@@ -30,6 +32,7 @@ export const CRITERIOS: Record<ClaveCriterios, DefinicionCriterios> = {
   },
   aspectos: {
     clave: 'aspectos',
+    tablaRegistros: 'aspectos_ambientales',
     seccion: 'Matriz de Aspectos e Impactos Ambientales',
     resultado: 'Significancia',
     tituloNiveles: 'Niveles de significancia',
@@ -68,6 +71,7 @@ export function criteriosDe(def: DefinicionCriterios) {
     `escala:${def.ejeY.tabla}`,
     `escala:${def.ejeX.tabla}`,
     ...(def.automatico === 'frecuencia' ? ['parametros'] : []),
+    `resaltado:${def.tablaRegistros}`,
   ]
 }
 
@@ -78,6 +82,7 @@ export function nombreCriterio(def: DefinicionCriterios, criterio: string) {
   if (criterio === `escala:${def.ejeY.tabla}`) return `Escala de ${def.ejeY.titulo}`
   if (criterio === `escala:${def.ejeX.tabla}`) return `Escala de ${def.ejeX.titulo}`
   if (criterio === 'parametros') return 'Periodo de la frecuencia automática'
+  if (criterio.startsWith('resaltado:')) return 'Resaltado de cambios'
   return criterio
 }
 

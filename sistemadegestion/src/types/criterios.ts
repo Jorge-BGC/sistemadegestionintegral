@@ -24,6 +24,8 @@ export type EjeCriterios = {
 
 export type DefinicionCriterios = {
   clave: ClaveCriterios
+  // Tabla de sus registros (para el resaltado de cambios): 'riesgos', 'oportunidades', 'aspectos_ambientales'
+  tablaRegistros: string
   // "Matriz de Riesgos": dónde aplican estos criterios
   seccion: string
   // Qué resulta del cruce: "Nivel de riesgo", "Viabilidad", "Significancia"
@@ -98,4 +100,6 @@ export type CambioCriterio = {
   criterio: string
   usuario: string | null
   fecha: string
+  // Cómo estaba antes del cambio (para «Volver a como estaba»); undefined si no se leyó
+  antes?: unknown
 }

@@ -6,9 +6,11 @@ import Confirmacion from '../Confirmacion/Confirmacion'
 import Encabezado from '../Encabezado/Encabezado'
 import HistorialRegistros from '../HistorialRegistros/HistorialRegistros'
 import Icono from '../Icono/Icono'
+import ImportarRegistros from '../ImportarRegistros/ImportarRegistros'
 import TablaRegistros from '../TablaRegistros/TablaRegistros'
 import VolverArriba from '../VolverArriba/VolverArriba'
 import { useRegistros } from '../../hooks/useRegistros'
+import { useResaltado } from '../../hooks/useResaltado'
 import { NUEVO } from '../../types/registros'
 import type { Modulo, Registro } from '../../types/registros'
 import { desplazamiento } from '../../utils/desplazamiento'
@@ -17,6 +19,8 @@ import './PanelRegistros.css'
 
 type Props<R extends Registro, I, B, C> = {
   titulo: string
+  // Ruta de la pantalla ("Matriz de Riesgos · Manufactura EPS"): título del archivo al exportar; sin ella, el título
+  ruta?: string
   modulo: Modulo<R, I, B, C>
   onVolver: () => void
   // false = modo lectura: sin botón agregar ni acciones por fila
@@ -28,6 +32,7 @@ type Props<R extends Registro, I, B, C> = {
 // Dashboard completo de un módulo: encabezado, avisos y tabla (editable solo para editores)
 function PanelRegistros<R extends Registro, I, B, C>({
   titulo,
+  ruta,
   modulo,
   onVolver,
   editable,
@@ -40,6 +45,11 @@ function PanelRegistros<R extends Registro, I, B, C>({
   // Historial abierto: de un registro (su número) o de toda la tabla; solo editores y si el módulo lo tiene
   const [historial, setHistorial] = useState<number | 'tabla' | null>(null)
   const conHistorial = editable && !!modulo.historial
+  // Filas con cambios recientes: color y duración según los criterios de la tabla
+  const resaltado = useResaltado(modulo.historial?.tabla)
+  // «Importar desde Excel» abierto (solo editores y en las tablas que lo permiten: las creadas)
+  const [importando, setImportando] = useState(false)
+  const importable = editable && !!modulo.importar
 
   // Si la sesión se cierra a media edición, se descarta la fila abierta
   useEffect(() => {
@@ -69,6 +79,17 @@ function PanelRegistros<R extends Registro, I, B, C>({
         titulo={titulo}
         inicio={<BotonIcono icono="atras" titulo="Volver" disabled={r.editando !== null} onClick={onVolver} />}
       >
+        {importable && (
+          <button
+            type="button"
+            className="panel-registros-historial"
+            disabled={!r.cat || r.editando !== null}
+            onClick={() => setImportando(true)}
+          >
+            <Icono nombre="subir" />
+            Importar desde Excel
+          </button>
+        )}
         {conHistorial && (
           <button
             type="button"
@@ -97,6 +118,10 @@ function PanelRegistros<R extends Registro, I, B, C>({
       {r.cat && modulo.panel?.(r.cat, { editable, recargar: r.recargar })}
 
       <TablaRegistros
+        titulo={ruta || titulo}
+        clave={modulo.historial ? `${modulo.historial.tabla}:${JSON.stringify(modulo.historial.filtro)}` : ruta || titulo}
+        // Columnas ocultas: por sección (todas las matrices de Riesgos comparten las suyas)
+        claveColumnas={modulo.historial?.tabla ?? ruta ?? titulo}
         grupos={modulo.grupos}
         nombre={modulo.nombre}
         textoVacio={modulo.textoVacio}
@@ -115,6 +140,7 @@ function PanelRegistros<R extends Registro, I, B, C>({
         onHistorial={conHistorial ? (registro) => setHistorial(registro.id) : undefined}
         onGuardar={r.guardar}
         onCancelar={r.cancelar}
+        resaltado={resaltado}
       />
 
       {r.porBorrar && (
@@ -142,6 +168,22 @@ function PanelRegistros<R extends Registro, I, B, C>({
             onCambio?.()
           }}
           onCerrar={() => setHistorial(null)}
+        />
+      )}
+      {importando && importable && r.cat && modulo.importar && (
+        <ImportarRegistros
+          tabla={titulo}
+          nombre={modulo.nombre}
+          campos={modulo.importar(r.cat)}
+          vacio={modulo.vacio}
+          faltantes={modulo.faltantes}
+          aDatos={modulo.aDatos}
+          crear={modulo.crear}
+          onAgregados={() => {
+            r.recargar()
+            onCambio?.()
+          }}
+          onCerrar={() => setImportando(false)}
         />
       )}
       <VolverArriba />

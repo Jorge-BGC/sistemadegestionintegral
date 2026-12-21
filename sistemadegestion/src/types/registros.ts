@@ -2,7 +2,11 @@ import type { ReactNode } from 'react'
 
 // Tipos compartidos por todos los dashboards de registros (riesgos, oportunidades, …)
 
-export type Registro = { id: number }
+export type Registro = {
+  id: number
+  // Cuándo lo editó una persona por última vez (lo pone la base; migración 20261221010000). Sin la columna: undefined
+  ultimo_cambio?: string | null
+}
 
 export type Escala = {
   numero: number
@@ -93,6 +97,17 @@ export type Modulo<R extends Registro, I, B, C> = {
   historial?: OrigenHistorial
   // Nombre visible de cada campo de la base en el historial ("evento_riesgo" → "Evento / Riesgo")
   etiquetas?: Record<string, string>
+  // «Importar desde Excel» (tablas creadas): las columnas que se pueden cargar y cómo pasa cada texto al borrador
+  importar?: (cat: C) => CampoImportable<B>[]
+}
+
+// Una columna que se carga desde Excel: su título (para reconocerla en el archivo) y cómo leer su texto
+export type CampoImportable<B> = {
+  campo: keyof B
+  titulo: string
+  // El texto del archivo → el del formulario ('' = sin dato) y, si hace falta, cómo mostrarlo en la revisión (una
+  // fecha que en Excel es un número: "46296" → "01/10/2026"); o qué tiene de malo
+  convertir: (texto: string) => { valor: string; ver?: string } | { error: string }
 }
 
 export type OrigenHistorial = {

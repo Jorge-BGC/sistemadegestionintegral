@@ -23,6 +23,11 @@
   cursor: pointer;
 }
 
+/* «Importar desde Excel» e «Historial» juntos: solo el primero se va a la derecha */
+.panel-registros-historial + .panel-registros-historial {
+  margin-left: 0;
+}
+
 .panel-registros-historial:hover:not(:disabled) {
   background: var(--group-bg);
 }
@@ -35,4 +40,15 @@
 .panel-registros-historial .icono-svg {
   width: 16px;
   height: 16px;
+}
+
+/* Al imprimir, de la pantalla solo va la tabla (TablaRegistros pone su propio encabezado) */
+@media print {
+  .dashboard {
+    padding: 0;
+  }
+
+  .dashboard > :not(.tabla-registros) {
+    display: none;
+  }
 }

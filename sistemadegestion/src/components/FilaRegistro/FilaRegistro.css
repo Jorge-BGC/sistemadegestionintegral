@@ -1,3 +1,12 @@
 .fila-registro:hover td {
   background: var(--row-hover);
 }
+
+/* Fila que un editor cambió hace poco (color y duración en los criterios de la tabla) */
+.fila-registro.con-cambios td {
+  background: var(--resaltado);
+}
+
+.fila-registro.con-cambios:hover td {
+  background: color-mix(in srgb, var(--resaltado) 88%, #000);
+}

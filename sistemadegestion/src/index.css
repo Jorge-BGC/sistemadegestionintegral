@@ -98,3 +98,17 @@ button:disabled {
   text-align: center;
   color: var(--text);
 }
+
+/* Hojas impresas: fondo blanco. Las tablas de registros van en hojas horizontales (page: horizontal, en
+   TablaRegistros.css), porque las matrices son anchas */
+@page horizontal {
+  size: landscape;
+  margin: 10mm;
+}
+
+@media print {
+  :root,
+  body {
+    background: #fff;
+  }
+}

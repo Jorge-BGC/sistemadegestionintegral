@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import Alerta from '../Alerta/Alerta'
 import BotonIcono from '../BotonIcono/BotonIcono'
 import Confirmacion from '../Confirmacion/Confirmacion'
+import CriterioResaltado from '../CriterioResaltado/CriterioResaltado'
 import EditorEscala from '../EditorEscala/EditorEscala'
 import EditorMatriz from '../EditorMatriz/EditorMatriz'
 import EditorNiveles from '../EditorNiveles/EditorNiveles'
@@ -9,7 +10,10 @@ import Encabezado from '../Encabezado/Encabezado'
 import HistorialCriterios from '../HistorialCriterios/HistorialCriterios'
 import Icono from '../Icono/Icono'
 import SeccionCriterio from '../SeccionCriterio/SeccionCriterio'
+import { useResaltadoCriterio } from '../../hooks/useResaltado'
 import { leerHistorialCriterios } from '../../services/criterios'
+import { deshacerEnTabla } from '../../utils/deshacerCriterio'
+import { CANTIDAD_MAXIMA } from '../../services/resaltado'
 import { listarTablas, modificarTabla } from '../../services/tablas'
 import {
   TOPE_CRUCE,
@@ -45,12 +49,18 @@ function CriteriosTabla({ tabla, onVolver, editable, onGuardado }: Props) {
   const [mensaje, setMensaje] = useState<string | null>(null)
   const [historial, setHistorial] = useState<CambioCriterio[] | null>(null)
   const [version, setVersion] = useState(0)
+  // Al confirmar: si cambiaron las matrices o escalas (el resaltado se guarda aparte)
+  const [cambioMatrices, setCambioMatrices] = useState(false)
+  // «Volver a como estaba»: qué se cargó (se explica en la barra mientras se edita)
+  const [regresado, setRegresado] = useState<string | null>(null)
+  const fisica = `tp_${tabla.id}`
+  const resaltado = useResaltadoCriterio(fisica)
 
   const matrices = useMemo(() => matricesDe(tabla).filter((m) => !m.columna.archivada), [tabla])
   // Escalas: cada lista una vez, aunque varias matrices la usen
   const ejes = useMemo(() => [...new Set(matrices.flatMap((m) => [m.ejeY, m.ejeX]))], [matrices])
   const criterios = useMemo(() => {
-    const nombres = new Map<string, string>()
+    const nombres = new Map<string, string>([[`resaltado:tp_${tabla.id}`, 'Resaltado de cambios']])
     for (const c of tabla.columnas) {
       nombres.set(`tabla:${tabla.id}:matriz:${c.id}`, `Matriz de cálculo · ${c.nombre}`)
       nombres.set(`tabla:${tabla.id}:niveles:${c.id}`, `Niveles · ${c.nombre}`)
@@ -83,23 +93,53 @@ function CriteriosTabla({ tabla, onVolver, editable, onGuardado }: Props) {
 
   function editar() {
     setBorrador(guardado)
+    resaltado.editar()
     setError(null)
     setMensaje(null)
   }
 
+  // Carga cómo estaba antes del último cambio de una parte; se revisa y se guarda como cualquier cambio
+  function deshacer(c: CambioCriterio) {
+    const nombre = criterios.get(c.criterio) ?? c.criterio
+    setMensaje(null)
+    const r = deshacerEnTabla(guardado, c)
+    if ('error' in r) {
+      setError(`No se puede regresar «${nombre}» desde aquí: ${r.error}.`)
+      return
+    }
+    setBorrador(r.borrador)
+    resaltado.editar()
+    if (r.resaltado) resaltado.setBorrador(r.resaltado)
+    setError(null)
+    setRegresado(
+      `Cargué «${nombre}» como estaba antes del cambio del ${new Date(c.fecha).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' })}: revísalo y pulsa Guardar, o Cancelar para dejarlo como está.`,
+    )
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
   function cancelar() {
+    setRegresado(null)
     setBorrador(null)
+    resaltado.cancelar()
     setError(null)
   }
 
   function revisar() {
     if (!borrador) return
-    const problema = problemaCriterios(tabla, borrador)
+    const r = resaltado.borrador
+    const problema =
+      problemaCriterios(tabla, borrador) ??
+      (r?.activo && !(r.cantidad >= 1 && r.cantidad <= CANTIDAD_MAXIMA)
+        ? `El resaltado de cambios debe durar de 1 a ${CANTIDAD_MAXIMA}`
+        : null)
     setError(problema)
     if (problema) return
     const cambios = avisosCriterios(tabla, borrador)
-    if (cambios.length) return setAvisos(cambios)
+    setCambioMatrices(cambios.length > 0)
+    if (cambios.length || resaltado.cambio) return setAvisos([...cambios, ...(resaltado.aviso ? [resaltado.aviso] : [])])
     setBorrador(null)
+    setRegresado(null)
+    resaltado.cancelar()
     setMensaje('Sin cambios: no se guardó nada')
   }
 
@@ -110,12 +150,17 @@ function CriteriosTabla({ tabla, onVolver, editable, onGuardado }: Props) {
     setError(null)
     try {
       // Se guarda la estructura completa: si otra persona la cambió mientras tanto, no se pisa lo suyo
-      const actual = (await listarTablas()).find((t) => t.id === tabla.id)
-      if (JSON.stringify(actual) !== JSON.stringify(tabla))
-        throw new Error('la tabla cambió mientras la editabas. Recarga la página y vuelve a hacer el cambio')
-      await modificarTabla(tabla.id, disenoConCriterios(tabla, borrador))
-      await onGuardado()
+      if (cambioMatrices) {
+        const actual = (await listarTablas()).find((t) => t.id === tabla.id)
+        if (JSON.stringify(actual) !== JSON.stringify(tabla))
+          throw new Error('la tabla cambió mientras la editabas. Recarga la página y vuelve a hacer el cambio')
+        await modificarTabla(tabla.id, disenoConCriterios(tabla, borrador))
+      }
+      if (resaltado.cambio) await resaltado.guardar()
+      if (cambioMatrices) await onGuardado()
       setBorrador(null)
+      setRegresado(null)
+      resaltado.cancelar()
       setMensaje('Cambios guardados')
       setVersion((v) => v + 1)
     } catch (e) {
@@ -148,6 +193,7 @@ function CriteriosTabla({ tabla, onVolver, editable, onGuardado }: Props) {
               ? 'Editando los criterios. Nada se guarda hasta que pulses Guardar; antes verás un resumen de lo que va a pasar.'
               : 'Los cambios se aplican de inmediato en toda la tabla y los ve todo el mundo: no pasan por “Publicar cambios”. Cada cambio queda en el historial.'}
           </p>
+          {editando && regresado && <p className="criterios-regresado">{regresado}</p>}
           <div className="criterios-barra-acciones">
             {editando ? (
               <>
@@ -234,11 +280,21 @@ function CriteriosTabla({ tabla, onVolver, editable, onGuardado }: Props) {
           </SeccionCriterio>
         ))}
 
+        <CriterioResaltado
+          valor={resaltado.vista}
+          editando={editando}
+          onCambio={editando ? resaltado.setBorrador : null}
+        />
+
         {editable && historial && (
           <section className="criterios-historial">
             <h2>Historial de cambios</h2>
             <p>Últimos cambios en los criterios de esta tabla.</p>
-            <HistorialCriterios cambios={historial} nombre={(c) => criterios.get(c) ?? c} />
+            <HistorialCriterios
+              cambios={historial}
+              nombre={(c) => criterios.get(c) ?? c}
+              onDeshacer={editando ? null : deshacer}
+            />
           </section>
         )}
       </div>

@@ -1,7 +1,14 @@
 import { escala, matriz, nombres, rangos } from './catalogos'
 import { tablaRegistros } from './registros'
 import { supabase } from './supabase'
-import type { CatalogosRiesgos, OcurrenciaRiesgo, PendienteRiesgo, Riesgo, RiesgoInput } from '../types/riesgos'
+import type {
+  CatalogosRiesgos,
+  OcurrenciaRiesgo,
+  PendienteConRiesgo,
+  PendienteRiesgo,
+  Riesgo,
+  RiesgoInput,
+} from '../types/riesgos'
 
 const COLUMNAS =
   'id, proceso, fecha_incorporacion, tipo_riesgo, fuente_actividad, evento_riesgo, causa, consecuencia_impacto, controles, severidad, probabilidad, folio, efectividad, fecha_ocurrencia, acciones_cerradas'
@@ -117,6 +124,21 @@ async function leerPendientes(proceso: string): Promise<PendienteRiesgo[]> {
     .order('creado')
   if (error) throw new Error(`Tabla "pendientes_riesgo": ${error.message}`)
   return data.map(({ id, riesgo_id, motivo, creado }) => ({ id, riesgo_id, motivo, creado }))
+}
+
+// Pendientes sin resolver de todos los procesos, con el proceso y el evento de su riesgo (solo editores)
+export async function leerPendientesTodos(): Promise<PendienteConRiesgo[]> {
+  const { data, error } = await supabase
+    .from('pendientes_riesgo')
+    .select('id, riesgo_id, motivo, creado, riesgos!inner(proceso, evento_riesgo)')
+    .is('resuelto', null)
+    .order('riesgo_id')
+    .order('creado')
+  if (error) throw new Error(`Tabla "pendientes_riesgo": ${error.message}`)
+  return data.map(({ id, riesgo_id, motivo, creado, riesgos }) => {
+    const r = (Array.isArray(riesgos) ? riesgos[0] : riesgos) as { proceso: string; evento_riesgo: string | null }
+    return { id, riesgo_id, motivo, creado, proceso: r.proceso, evento: r.evento_riesgo ?? '' }
+  })
 }
 
 export async function borrarMaterializacionRiesgo(id: number) {

@@ -39,7 +39,7 @@ export async function cargarCriterios(def: DefinicionCriterios): Promise<DatosCr
 export async function leerHistorialCriterios(criterios: string[], limite = 12): Promise<CambioCriterio[]> {
   const { data, error } = await supabase
     .from('historial_criterios')
-    .select('id, criterio, usuario, fecha')
+    .select('id, criterio, usuario, fecha, antes')
     .in('criterio', criterios)
     .order('fecha', { ascending: false })
     .limit(limite)

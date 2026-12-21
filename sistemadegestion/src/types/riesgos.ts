@@ -32,6 +32,9 @@ export type PendienteRiesgo = {
   creado: string
 }
 
+// Pendiente con el proceso y el evento de su riesgo (pantalla de pendientes de todos los procesos)
+export type PendienteConRiesgo = PendienteRiesgo & { proceso: string; evento: string }
+
 export type CatalogosRiesgos = {
   procesos: string[]
   tiposRiesgo: string[]

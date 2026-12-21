@@ -13,7 +13,8 @@ import { tablaFisica } from '../services/tablas'
 import { calcularFila } from '../utils/calculos'
 import type { Conteos, ValorCalculado } from '../utils/calculos'
 import { formatoFecha } from '../utils/fecha'
-import type { Columna, ContextoFila, Grupo, Modulo, Registro } from '../types/registros'
+import type { CampoImportable, Columna, ContextoFila, Grupo, Modulo, Registro } from '../types/registros'
+import { normalizar } from '../utils/textoCelda'
 import type {
   ColumnaOriginal,
   ColumnaPersonalizada,
@@ -224,6 +225,76 @@ function editar(
   }
 }
 
+// ── Importar desde Excel: el texto de una celda del archivo → el del formulario (o qué tiene de malo)
+
+// Fecha de un archivo → "aaaa-mm-dd": dd/mm/aaaa (como la muestra el sitio), aaaa-mm-dd o el número de días con
+// que Excel guarda las fechas (desde el 30/12/1899)
+function fechaDe(t: string): string | null {
+  const iso = (a: number, m: number, d: number) => {
+    const f = new Date(Date.UTC(a, m - 1, d))
+    if (f.getUTCFullYear() !== a || f.getUTCMonth() !== m - 1 || f.getUTCDate() !== d) return null
+    return `${String(a).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`
+  }
+  let m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/)
+  if (m) return iso(Number(m[3]), Number(m[2]), Number(m[1]))
+  m = t.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ].*)?$/)
+  if (m) return iso(Number(m[1]), Number(m[2]), Number(m[3]))
+  if (/^\d{1,6}(\.\d+)?$/.test(t) && Number(t) >= 1) {
+    const f = new Date(Date.UTC(1899, 11, 30) + Math.floor(Number(t)) * 86400000)
+    return iso(f.getUTCFullYear(), f.getUTCMonth() + 1, f.getUTCDate())
+  }
+  return null
+}
+
+function importable(c: ColumnaPersonalizada, cat: Catalogos): CampoImportable<Borrador> {
+  const k = campo(c)
+  const convertir = (texto: string): ReturnType<CampoImportable<Borrador>['convertir']> => {
+    const t = texto.trim()
+    // Celdas sin dato como las exporta el sitio ("—"; "NA" en una fecha)
+    if (t === '' || t === '—' || (c.tipo === 'fecha' && t.toUpperCase() === 'NA')) return { valor: '' }
+    switch (c.tipo) {
+      case 'numero': {
+        // "1,234.5" (como lo muestra el sitio) o "12,5"
+        const n = numero(/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(t) ? t.replace(/,/g, '') : t)
+        return n === null ? { error: `«${t}» no es un número` } : { valor: String(n) }
+      }
+      case 'fecha': {
+        const f = fechaDe(t)
+        return f ? { valor: f, ver: formatoFecha(f) } : { error: `«${t}» no es una fecha (dd/mm/aaaa)` }
+      }
+      case 'opciones': {
+        const o = c.opciones.find((x) => normalizar(x) === normalizar(t))
+        return o ? { valor: o } : { error: `«${t}» no es una de las opciones (${c.opciones.join(', ')})` }
+      }
+      case 'si_no': {
+        const n = normalizar(t)
+        if (['si', 's', 'x', 'true', 'verdadero', '1'].includes(n)) return { valor: SI }
+        if (['no', 'n', 'false', 'falso', '0'].includes(n)) return { valor: NO }
+        return { error: `«${t}» no es Sí o No` }
+      }
+      case 'relacion': {
+        // El número del registro ("3", "N. 3"), como lo muestra el sitio ("N. 3 · Aceite usado") o su nombre
+        const opciones = cat.relaciones[k] ?? []
+        const num = t.match(/^(?:N\.\s*)?(\d+)(?:\s*·.*)?$/i)
+        const porNumero = num ? opciones.find((o) => o.valor === num[1]) : undefined
+        if (porNumero) return { valor: porNumero.valor }
+        // Sin "N. 3 · " y, en las matrices, también sin el proceso del final ("Derrame… (Entrega de Producto…)")
+        const nombre = (o: { etiqueta: string }) => o.etiqueta.replace(/^N\. \d+ · /, '')
+        const buscado = normalizar(t)
+        let iguales = opciones.filter((o) => normalizar(nombre(o)) === buscado)
+        if (!iguales.length) iguales = opciones.filter((o) => normalizar(nombre(o).replace(/\s*\([^)]*\)$/, '')) === buscado)
+        if (iguales.length === 1) return { valor: iguales[0].valor }
+        return {
+          error: iguales.length > 1 ? `hay varios registros «${t}»; usa su número (N.)` : `no hay un registro «${t}» para relacionar`,
+        }
+      }
+      default:
+        return { valor: t }
+    }
+  }
+  return { campo: k, titulo: c.nombre, convertir }
+}
+
 // Lo guardado → texto del formulario
 function aTexto(c: ColumnaPersonalizada, v: unknown) {
   if (v === null || v === undefined) return ''
@@ -325,6 +396,8 @@ export function moduloDeTabla(
       }),
     confirmarBorrado: (r) => `¿Borrar el registro N. ${r.id} de «${t.nombre}»?`,
     panel: panel ? (_cat, ctx) => panel(ctx) : undefined,
+    // Las columnas que se capturan (las calculadas se calculan solas)
+    importar: (cat) => datos.map((c) => importable(c, cat)),
   }
 }
 
@@ -434,6 +507,8 @@ export function conColumnasPropias<R extends Registro, I, B, C>(
       }),
     ],
     panel: m.panel ? (cat, ctx) => m.panel!(cat.base, ctx) : undefined,
+    // Las matrices no se cargan desde Excel (solo las tablas creadas)
+    importar: undefined,
   }
 }
 

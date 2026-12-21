@@ -33,10 +33,10 @@ import { useSesion } from './hooks/useSesion'
 import { useCreados } from './hooks/useCreados'
 import { crearElemento, documentoDe, eliminarElemento, menuDePagina } from './services/elementos'
 import { cerrarSesion } from './services/sesion'
-import { tieneCriterios } from './utils/criteriosTabla'
 import type { ClaveCriterios } from './types/criterios'
 import type { ElementoCreado, MatrizEditable, TipoElemento } from './types/tablas'
 import type { Modulo, Registro } from './types/registros'
+import { hojaDeModulo } from './utils/hojaModulo'
 
 // Los paneles de Información Visual se descargan solo cuando alguien los abre (aligera la carga inicial)
 const InformacionRiesgos = lazy(() => import('./components/InformacionRiesgos/InformacionRiesgos'))
@@ -48,6 +48,10 @@ const CriteriosEvaluacion = lazy(() => import('./components/CriteriosEvaluacion/
 const DisenadorTabla = lazy(() => import('./components/DisenadorTabla/DisenadorTabla'))
 const InformacionTabla = lazy(() => import('./components/InformacionTabla/InformacionTabla'))
 const Usuarios = lazy(() => import('./components/Usuarios/Usuarios'))
+const PendientesProcesos = lazy(() => import('./components/PendientesProcesos/PendientesProcesos'))
+const RespaldoExcel = lazy(() => import('./components/RespaldoExcel/RespaldoExcel'))
+const ActividadReciente = lazy(() => import('./components/ActividadReciente/ActividadReciente'))
+const GuiaUso = lazy(() => import('./components/GuiaUso/GuiaUso'))
 
 // Menús: inicio → riesgos / oportunidades / ambiental (submenús, con Información Visual al final)
 type Vista =
@@ -72,6 +76,10 @@ type Vista =
   | `informacion_tabla_${number}`
   | `evaluacion_tabla_${number}`
   | 'usuarios'
+  | 'pendientes_riesgos'
+  | 'respaldo'
+  | 'actividad'
+  | 'guia'
 
 // Criterios de evaluación de cada sección (matriz, niveles, escalas y cálculo automático)
 type VistaCriterios = `criterios_${ClaveCriterios}`
@@ -86,6 +94,13 @@ const MENU_CRITERIOS: Record<ClaveCriterios, Vista> = {
 const CRITERIOS_EVALUACION = 'Criterios de evaluación'
 // Columnas de la matriz (encabezados, ocultar y columnas propias), solo editores
 const EDITAR_ESTRUCTURA = 'Editar estructura'
+// Pendientes de la Matriz de Riesgos de todos los procesos, solo editores
+const PENDIENTES = 'Pendientes'
+// Todas las matrices y tablas creadas en un solo Excel, solo editores
+const RESPALDO = 'Respaldo en Excel'
+// Los últimos cambios de todas las tablas juntos, solo editores
+const ACTIVIDAD = 'Actividad reciente'
+const GUIA = 'Guía de uso'
 
 // Lo creado desde el sitio con "Crear": páginas con botones (su vista es también la clave de su menú),
 // tablas (por id de tabla) y archivos (por id de botón)
@@ -183,7 +198,7 @@ function App() {
   // ── Ruta de la franja superior: de qué menú sale cada pantalla (el mismo al que lleva su flecha "Volver")
   function padreDe(v: Vista): Vista | null {
     if (v === 'inicio') return null
-    if (esMatrizRiesgos(v) || v === 'informacion') return 'riesgos'
+    if (esMatrizRiesgos(v) || v === 'informacion' || v === 'pendientes_riesgos') return 'riesgos'
     if (esMatrizAspectos(v) || v === 'informacion_aspectos') return 'ambiental'
     if (esMatrizOportunidades(v) || v === 'informacion_oportunidades') return 'oportunidades_menu'
     if (esDocumento(v)) return DOCUMENTOS[v].menu
@@ -205,6 +220,10 @@ function App() {
     else if (v.startsWith('criterios_') || v.startsWith('evaluacion_tabla_')) original = CRITERIOS_EVALUACION
     else if (v.startsWith('estructura_')) original = EDITAR_ESTRUCTURA
     else if (v === 'usuarios') original = 'Usuarios'
+    else if (v === 'pendientes_riesgos') original = PENDIENTES
+    else if (v === 'respaldo') original = RESPALDO
+    else if (v === 'actividad') original = ACTIVIDAD
+    else if (v === 'guia') original = GUIA
     else if (v === 'crear_tabla') original = nuevaTabla?.nombre ?? 'Tabla nueva'
     else if (esVistaCreada(v)) original = elementoDe(v)?.nombre ?? ''
     else original = (padre ? fijos(padre).find((b) => b.vista === v)?.titulo : undefined) ?? ''
@@ -220,6 +239,13 @@ function App() {
     return ruta
   }
 
+  // "Matriz de Riesgos · Manufactura EPS": la ruta sin Inicio (nombre del archivo al exportar una tabla)
+  const rutaDe = (v: Vista) =>
+    migas(v)
+      .slice(1)
+      .map((m) => m.titulo)
+      .join(' · ')
+
   // Un Modulo por tabla creada; se rehace solo si cambia la lista (useRegistros recarga si cambia el Modulo)
   const modulosTablas = useMemo(
     () =>
@@ -232,7 +258,7 @@ function App() {
               editable={ctx.editable}
               onEditar={() => setVista(`estructura_${t.id}`)}
               onInformacion={t.informacionVisual ? () => setVista(`informacion_tabla_${t.id}`) : undefined}
-              onCriterios={tieneCriterios(t) ? () => setVista(`evaluacion_tabla_${t.id}`) : undefined}
+              onCriterios={() => setVista(`evaluacion_tabla_${t.id}`)}
               onEliminada={async () => {
                 const padre = creados.elementos.find((e) => e.tablaId === t.id)?.menu ?? 'inicio'
                 setVista(padre as Vista)
@@ -285,9 +311,9 @@ function App() {
   const infoTabla = vista.startsWith('informacion_tabla_')
     ? creados.tablas.find((t) => `informacion_tabla_${t.id}` === vista && t.informacionVisual)
     : undefined
-  // Criterios de evaluación de una tabla creada (mientras tenga una matriz de cruce)
+  // Criterios de evaluación de una tabla creada (todas tienen al menos el resaltado de cambios)
   const criteriosTabla = vista.startsWith('evaluacion_tabla_')
-    ? creados.tablas.find((t) => `evaluacion_tabla_${t.id}` === vista && tieneCriterios(t))
+    ? creados.tablas.find((t) => `evaluacion_tabla_${t.id}` === vista)
     : undefined
   // Si algo no se pudo cargar no se sabe si de verdad no existe: no se sale de la pantalla
   const vistaPerdida =
@@ -296,8 +322,9 @@ function App() {
     ((esVistaCreada(vista) && !elementoDe(vista)) ||
       (vista.startsWith('informacion_tabla_') && !infoTabla) ||
       (vista.startsWith('evaluacion_tabla_') && !criteriosTabla))
-  // "Usuarios" sin ser administrador (p. ej. al cerrar sesión): a la portada
-  const sinPermiso = vista === 'usuarios' && !admin
+  // "Usuarios" sin ser administrador, o "Pendientes", "Respaldo", "Actividad reciente" o "Guía de uso" sin ser editor (p. ej. al cerrar sesión): a la portada
+  const sinPermiso =
+    (vista === 'usuarios' && !admin) || ((vista === 'pendientes_riesgos' || vista === 'respaldo' || vista === 'actividad' || vista === 'guia') && !editor)
   useEffect(() => {
     if (vistaPerdida || sinPermiso) setVista('inicio')
   }, [vistaPerdida, sinPermiso])
@@ -321,6 +348,52 @@ function App() {
   function cerrarAcceso() {
     quitarHash()
     setAcceso(false)
+  }
+
+  // Todas las matrices de cada proceso o área y todas las tablas creadas (también las ocultas o sin publicar), con
+  // sus columnas propias, como se ven en pantalla: para el respaldo y la actividad reciente
+  function tablasDelSitio() {
+    const de = <R extends Registro, I, B, C>(vista: Vista, hoja: string, titulo: string, modulo: Modulo<R, I, B, C>) => ({
+      hoja,
+      titulo,
+      leer: (nombre: string, subtitulo: string) => hojaDeModulo(modulo, nombre, titulo, subtitulo),
+      destino: modulo.historial
+        ? {
+            ...modulo.historial,
+            titulo,
+            nombre: modulo.nombre,
+            etiquetas: modulo.etiquetas ?? {},
+            onAbrir: ir(vista),
+          }
+        : null,
+    })
+    return [
+      ...(Object.keys(MATRICES_RIESGOS) as MatrizRiesgos[]).map((v) =>
+        de(v, `Riesgos · ${MATRICES_RIESGOS[v].titulo}`, rutaDe(v), conPropias(v, MATRICES_RIESGOS[v].modulo, 'riesgos')),
+      ),
+      ...(Object.keys(MATRICES_OPORTUNIDADES) as MatrizOportunidades[]).map((v) =>
+        de(
+          v,
+          `Oportunidades · ${MATRICES_OPORTUNIDADES[v].titulo}`,
+          rutaDe(v),
+          conPropias(v, MATRICES_OPORTUNIDADES[v].modulo, 'oportunidades'),
+        ),
+      ),
+      ...(Object.keys(MATRICES_ASPECTOS) as MatrizAspectos[]).map((v) =>
+        de(
+          v,
+          `Aspectos · ${MATRICES_ASPECTOS[v].titulo}`,
+          rutaDe(v),
+          conPropias(v, MATRICES_ASPECTOS[v].modulo, 'aspectos_ambientales'),
+        ),
+      ),
+      ...creados.tablas.flatMap((t) => {
+        const modulo = modulosTablas.get(t.id)
+        const boton = creados.elementos.find((e) => e.tablaId === t.id)
+        const vista: Vista = boton ? vistaDe(boton) : `tabla_${t.id}`
+        return modulo ? [de(vista, t.nombre, boton ? rutaDe(vista) : t.nombre, modulo)] : []
+      }),
+    ]
   }
 
   function pantalla() {
@@ -377,6 +450,7 @@ function App() {
       const { titulo, modulo } = MATRICES_RIESGOS[vista]
       return (
         <PanelRegistros
+          ruta={rutaDe(vista)}
           key={vista}
           titulo={titulo}
           modulo={conPropias(vista, modulo, 'riesgos')}
@@ -391,6 +465,7 @@ function App() {
       const { titulo, modulo } = MATRICES_ASPECTOS[vista]
       return (
         <PanelRegistros
+          ruta={rutaDe(vista)}
           key={vista}
           titulo={titulo}
           modulo={conPropias(vista, modulo, 'aspectos_ambientales')}
@@ -523,6 +598,7 @@ function App() {
       if (!t || !modulo) return <p className="cargando-pantalla">Cargando…</p>
       return (
         <PanelRegistros
+          ruta={rutaDe(vista)}
           key={vista}
           titulo={t.nombre}
           modulo={modulo}
@@ -555,6 +631,7 @@ function App() {
       const { titulo, modulo } = MATRICES_OPORTUNIDADES[vista]
       return (
         <PanelRegistros
+          ruta={rutaDe(vista)}
           key={vista}
           titulo={`Evaluación de Oportunidades · ${titulo}`}
           modulo={conPropias(vista, modulo, 'oportunidades')}
@@ -580,7 +657,12 @@ function App() {
             secundarias={[
               { titulo: 'Información Visual', onAbrir: ir('informacion') },
               { titulo: CRITERIOS_EVALUACION, onAbrir: ir('criterios_riesgos') },
-              ...(editable ? [{ titulo: EDITAR_ESTRUCTURA, onAbrir: ir('estructura_matriz_riesgos') }] : []),
+              ...(editable
+                ? [
+                    { titulo: PENDIENTES, onAbrir: ir('pendientes_riesgos') },
+                    { titulo: EDITAR_ESTRUCTURA, onAbrir: ir('estructura_matriz_riesgos') },
+                  ]
+                : []),
             ]}
           />
         )
@@ -618,6 +700,28 @@ function App() {
         )
       case 'informacion_oportunidades':
         return <InformacionOportunidades onVolver={ir('oportunidades_menu')} publicados={!editable} />
+      case 'pendientes_riesgos':
+        return editable ? (
+          <PendientesProcesos
+            procesos={(Object.keys(MATRICES_RIESGOS) as MatrizRiesgos[]).map((m) => ({
+              proceso: MATRICES_RIESGOS[m].proceso,
+              titulo: nombreDe(m, 'riesgos'),
+              onAbrir: ir(m),
+            }))}
+            onVolver={ir('riesgos')}
+          />
+        ) : null
+      case 'respaldo':
+        return editable ? <RespaldoExcel tablas={tablasDelSitio()} onVolver={ir('inicio')} /> : null
+      case 'actividad':
+        return editable ? (
+          <ActividadReciente
+            destinos={tablasDelSitio().flatMap((t) => (t.destino ? [t.destino] : []))}
+            onVolver={ir('inicio')}
+          />
+        ) : null
+      case 'guia':
+        return editable ? <GuiaUso onVolver={ir('inicio')} /> : null
       case 'usuarios':
         return admin && editor ? <Usuarios yo={editor} onVolver={ir('inicio')} /> : null
       default:
@@ -626,8 +730,17 @@ function App() {
             key="inicio"
             {...menu('inicio')}
             titulo="Sistema de Gestión Integral"
-            // Solo administradores: debajo de la línea, la administración de usuarios
-            secundarias={admin ? [{ titulo: 'Usuarios', onAbrir: ir('usuarios') }] : undefined}
+            // Debajo de la línea: el respaldo y la actividad reciente (editores) y los usuarios (administradores)
+            secundarias={
+              editable
+                ? [
+                    { titulo: RESPALDO, onAbrir: ir('respaldo') },
+                    { titulo: ACTIVIDAD, onAbrir: ir('actividad') },
+                    { titulo: GUIA, onAbrir: ir('guia') },
+                    ...(admin ? [{ titulo: 'Usuarios', onAbrir: ir('usuarios') }] : []),
+                  ]
+                : undefined
+            }
           />
         )
     }

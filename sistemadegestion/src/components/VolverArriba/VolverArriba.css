@@ -54,3 +54,9 @@
     transition: none;
   }
 }
+
+@media print {
+  .volver-arriba {
+    display: none;
+  }
+}

@@ -171,4 +171,9 @@
   .encabezado-sitio {
     position: static;
   }
+
+  /* Al imprimir una tabla de registros, la hoja lleva su propio encabezado: la franja no se imprime */
+  body:has(.tabla-registros) .encabezado-sitio {
+    display: none;
+  }
 }

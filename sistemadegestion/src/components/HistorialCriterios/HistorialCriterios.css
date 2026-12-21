@@ -7,7 +7,8 @@
 
 .historial-criterios li {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto minmax(150px, auto);
+  align-items: center;
   gap: 12px;
   padding: 8px 0;
   border-bottom: 1px solid var(--border);
@@ -25,6 +26,35 @@
 .historial-criterios time {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.historial-criterios-accion {
+  text-align: right;
+}
+
+.historial-criterios-accion button {
+  padding: 3px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--accent);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.historial-criterios-accion button:hover {
+  background: var(--accent-suave);
+  border-color: var(--accent);
+}
+
+.historial-criterios-accion button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.historial-criterios-accion:empty {
+  display: none;
 }
 
 .historial-criterios-vacio {

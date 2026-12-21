@@ -73,3 +73,33 @@ export async function restaurar(movimiento: number) {
   const { error } = await supabase.rpc('restaurar_registro', { p_movimiento: movimiento })
   if (error) throw new Error(error.message)
 }
+
+// ── Actividad reciente: los movimientos de todas las tablas juntas (solo editores)
+
+export type MovimientoTabla = Movimiento & {
+  // De qué tabla y matriz es ('riesgos' con { proceso: 'TI' }, 'tp_7'…)
+  tabla: string
+  filtro: Record<string, string> | null
+}
+
+export const LIMITE_ACTIVIDAD = 100
+
+// Los más recientes de estas tablas, de `desde` en adelante (para "Cargar más"). conSistema: también los cálculos
+// automáticos (usuario vacío)
+export async function actividadReciente(tablas: string[], conSistema: boolean, desde = 0): Promise<MovimientoTabla[]> {
+  let c = supabase
+    .from('historial_registros')
+    .select('id, fecha, usuario, tabla, filtro, registro_id, accion, datos, restaurado')
+    .in('tabla', tablas)
+  if (!conSistema) c = c.not('usuario', 'is', null)
+  const { data, error } = await c
+    .order('fecha', { ascending: false })
+    .order('id', { ascending: false })
+    .range(desde, desde + LIMITE_ACTIVIDAD - 1)
+  if (error) throw new Error(`Actividad reciente: ${error.message}`)
+  return (data as Record<string, unknown>[]).map((f) => ({
+    ...deFila(f),
+    tabla: f.tabla as string,
+    filtro: (f.filtro as Record<string, string> | null) ?? null,
+  }))
+}

@@ -35,8 +35,6 @@ export function matricesDe(t: TablaPersonalizada): MatrizTabla[] {
   })
 }
 
-export const tieneCriterios = (t: TablaPersonalizada) => matricesDe(t).some((m) => !m.columna.archivada)
-
 export function borradorDeTabla(t: TablaPersonalizada): BorradorCriteriosTabla {
   const b: BorradorCriteriosTabla = { escalas: {}, matrices: {} }
   for (const { columna, calculo, ejeY, ejeX } of matricesDe(t)) {

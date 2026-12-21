@@ -15,7 +15,7 @@ type Props = {
   onEditar: () => void
   // Abre la Información Visual de la tabla (para todos); sin él, la tabla no la muestra
   onInformacion?: () => void
-  // Abre los criterios de evaluación (para todos), si la tabla tiene una matriz de cruce
+  // Abre los criterios de evaluación (para todos): matrices de cruce, si tiene, y resaltado de cambios
   onCriterios?: () => void
 }
 

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import Alerta from '../Alerta/Alerta'
 import BotonIcono from '../BotonIcono/BotonIcono'
 import Confirmacion from '../Confirmacion/Confirmacion'
+import CriterioResaltado from '../CriterioResaltado/CriterioResaltado'
 import EditorEscala from '../EditorEscala/EditorEscala'
 import EditorMatriz from '../EditorMatriz/EditorMatriz'
 import EditorNiveles from '../EditorNiveles/EditorNiveles'
@@ -11,8 +12,11 @@ import Icono from '../Icono/Icono'
 import ReglaAutomatica from '../ReglaAutomatica/ReglaAutomatica'
 import SeccionCriterio from '../SeccionCriterio/SeccionCriterio'
 import { criteriosDe, nombreCriterio } from '../../config/criterios'
+import { useResaltadoCriterio } from '../../hooks/useResaltado'
+import { CANTIDAD_MAXIMA } from '../../services/resaltado'
 import { cargarCriterios, guardarCriterios, leerHistorialCriterios } from '../../services/criterios'
 import { borradorDe, maximoDe } from '../../utils/criterios'
+import { deshacerEnSeccion } from '../../utils/deshacerCriterio'
 import type { BorradorCriterios, CambioCriterio, DatosCriterios, DefinicionCriterios } from '../../types/criterios'
 import './CriteriosEvaluacion.css'
 
@@ -40,6 +44,11 @@ function CriteriosEvaluacion({ definicion: def, onVolver, editable }: Props) {
   const [ocupado, setOcupado] = useState<'revisando' | 'guardando' | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [mensaje, setMensaje] = useState<string | null>(null)
+  // Al confirmar: si cambiaron los criterios de la matriz (el resaltado se guarda aparte)
+  const [cambioMatriz, setCambioMatriz] = useState(false)
+  // «Volver a como estaba»: qué se cargó (se explica en la barra mientras se edita)
+  const [regresado, setRegresado] = useState<string | null>(null)
+  const resaltado = useResaltadoCriterio(def.tablaRegistros)
 
   useEffect(() => {
     let vigente = true
@@ -74,26 +83,56 @@ function CriteriosEvaluacion({ definicion: def, onVolver, editable }: Props) {
 
   function editar() {
     setBorrador(guardado)
+    resaltado.editar()
     setError(null)
     setMensaje(null)
   }
 
+  // Carga cómo estaba antes del último cambio de una parte; se revisa y se guarda como cualquier cambio
+  function deshacer(c: CambioCriterio) {
+    if (!guardado) return
+    setMensaje(null)
+    const r = deshacerEnSeccion(def, guardado, c)
+    if ('error' in r) {
+      setError(`No se puede regresar «${nombreCriterio(def, c.criterio)}» desde aquí: ${r.error}.`)
+      return
+    }
+    setBorrador(r.borrador)
+    resaltado.editar()
+    if (r.resaltado) resaltado.setBorrador(r.resaltado)
+    setError(null)
+    setRegresado(
+      `Cargué «${nombreCriterio(def, c.criterio)}» como estaba antes del cambio del ${new Date(c.fecha).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' })}: revísalo y pulsa Guardar, o Cancelar para dejarlo como está.`,
+    )
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
   function cancelar() {
+    setRegresado(null)
     setBorrador(null)
+    resaltado.cancelar()
     setError(null)
   }
 
   // Primero la base revisa todo sin guardar y dice qué va a pasar; luego se confirma
   async function revisar() {
     if (!borrador) return
+    const r2 = resaltado.borrador
+    if (r2?.activo && !(r2.cantidad >= 1 && r2.cantidad <= CANTIDAD_MAXIMA)) {
+      setError(`El resaltado de cambios debe durar de 1 a ${CANTIDAD_MAXIMA}`)
+      return
+    }
     setOcupado('revisando')
     setError(null)
     try {
       const r = await guardarCriterios(def, borrador, false)
-      if (r.cambio) {
-        setAvisos(r.avisos)
+      setCambioMatriz(r.cambio)
+      if (r.cambio || resaltado.cambio) {
+        setAvisos([...(r.cambio ? r.avisos : []), ...(resaltado.aviso ? [resaltado.aviso] : [])])
       } else {
         setBorrador(null)
+        setRegresado(null)
+        resaltado.cancelar()
         setMensaje('Sin cambios: no se guardó nada')
       }
     } catch (e) {
@@ -109,8 +148,11 @@ function CriteriosEvaluacion({ definicion: def, onVolver, editable }: Props) {
     setOcupado('guardando')
     setError(null)
     try {
-      await guardarCriterios(def, borrador, true)
+      if (cambioMatriz) await guardarCriterios(def, borrador, true)
+      if (resaltado.cambio) await resaltado.guardar()
       setBorrador(null)
+      setRegresado(null)
+      resaltado.cancelar()
       setMensaje('Cambios guardados')
       setVersion((v) => v + 1)
     } catch (e) {
@@ -144,6 +186,7 @@ function CriteriosEvaluacion({ definicion: def, onVolver, editable }: Props) {
               ? 'Editando los criterios. Nada se guarda hasta que pulses Guardar; antes verás un resumen de lo que va a pasar.'
               : 'Los cambios se aplican de inmediato en todas las matrices de esta sección y los ve todo el mundo: no pasan por “Publicar cambios”. Cada cambio queda en el historial.'}
           </p>
+          {editando && regresado && <p className="criterios-regresado">{regresado}</p>}
           <div className="criterios-barra-acciones">
             {editando ? (
               <>
@@ -238,11 +281,21 @@ function CriteriosEvaluacion({ definicion: def, onVolver, editable }: Props) {
             />
           </SeccionCriterio>
 
+          <CriterioResaltado
+            valor={resaltado.vista}
+            editando={editando}
+            onCambio={editando ? resaltado.setBorrador : null}
+          />
+
           {editable && historial && (
             <section className="criterios-historial">
               <h2>Historial de cambios</h2>
               <p>Últimos cambios en los criterios de esta sección.</p>
-              <HistorialCriterios cambios={historial} nombre={(c) => nombreCriterio(def, c)} />
+              <HistorialCriterios
+                cambios={historial}
+                nombre={(c) => nombreCriterio(def, c)}
+                onDeshacer={editando ? null : deshacer}
+              />
             </section>
           )}
         </div>
