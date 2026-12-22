@@ -1,10 +1,16 @@
 import { useCallback, useEffect, useState } from 'react'
-import { listarElementos } from '../services/elementos'
+import { leerDatosProcesos, listarElementos } from '../services/elementos'
 import { leerEstructuraMatrices, listarTablas } from '../services/tablas'
-import type { ElementoCreado, EstructuraMatrices, TablaPersonalizada } from '../types/tablas'
+import type { DatosProceso, ElementoCreado, EstructuraMatrices, TablaPersonalizada } from '../types/tablas'
 
-type Creados = { elementos: ElementoCreado[]; tablas: TablaPersonalizada[]; matrices: EstructuraMatrices }
-const NADA: Creados = { elementos: [], tablas: [], matrices: { columnas: {}, originales: {} } }
+// datos: los de cada proceso o área creada, por id de su botón
+type Creados = {
+  elementos: ElementoCreado[]
+  tablas: TablaPersonalizada[]
+  matrices: EstructuraMatrices
+  datos: Map<number, DatosProceso>
+}
+const NADA: Creados = { elementos: [], tablas: [], matrices: { columnas: {}, originales: {} }, datos: new Map() }
 
 type Lectura = { parcial: Partial<Creados>; error: string | null }
 
@@ -12,10 +18,11 @@ type Lectura = { parcial: Partial<Creados>; error: string | null }
 // ven todo; el modo lectura, lo publicado (lo decide la base). Cada parte se lee por separado: si una falla, las
 // demás se muestran igual y se avisa cuál faltó (antes, un solo error ocultaba todo lo creado).
 async function leer(): Promise<Lectura> {
-  const [elementos, tablas, matrices] = await Promise.allSettled([
+  const [elementos, tablas, matrices, datos] = await Promise.allSettled([
     listarElementos(),
     listarTablas(),
     leerEstructuraMatrices(),
+    leerDatosProcesos(),
   ])
   const parcial: Partial<Creados> = {}
   const fallas: string[] = []
@@ -25,6 +32,8 @@ async function leer(): Promise<Lectura> {
   else fallas.push('las tablas creadas')
   if (matrices.status === 'fulfilled') parcial.matrices = matrices.value
   else fallas.push('las columnas propias de las matrices')
+  if (datos.status === 'fulfilled') parcial.datos = datos.value
+  else fallas.push('los datos de los procesos y áreas creados')
   return { parcial, error: fallas.length ? `No se pudieron cargar ${fallas.join(', ')}.` : null }
 }
 

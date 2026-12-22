@@ -200,7 +200,10 @@ function ActividadReciente({ destinos, onVolver }: Props) {
               ))}
             </select>
           </label>
-          <label className="actividad-sistema">
+          <label
+            className="actividad-sistema"
+            title="Movimientos del recálculo diario de probabilidad y frecuencia. Desde el 22/12/2026 ya no se registran; solo trae los anteriores."
+          >
             <input type="checkbox" checked={conSistema} onChange={(e) => {
                 // Se vuelve a leer desde el principio
                 setLista(null)

@@ -10,7 +10,6 @@ import TablaDestacados from '../TablaDestacados/TablaDestacados'
 import TarjetaGrafica from '../TarjetaGrafica/TarjetaGrafica'
 import TarjetaIndicador from '../TarjetaIndicador/TarjetaIndicador'
 import { CRITERIOS } from '../../config/criterios'
-import { PROCESOS_RIESGOS } from '../../config/matricesRiesgos'
 import { cargarDatosVisuales, leerOcurrencias, listarTodosRiesgos } from '../../services/riesgos'
 import { porcentaje, segmentosEfectividad } from '../../utils/graficas'
 import { calcularNivel, destacados, nivelesGrafica } from '../../utils/nivel'
@@ -21,12 +20,16 @@ type Props = {
   onVolver: () => void
   // Modo lectura: lo publicado; editor: su borrador
   publicados: boolean
+  // Procesos en el orden del menú (los creados desde el sitio al final): valor de la columna "proceso" y el nombre
+  // de su botón como se ve (con el nombre cambiado en el Modo editor, si lo hay)
+  procesos: { valor: string; etiqueta: string }[]
 }
 
 type Datos = Awaited<ReturnType<typeof cargarDatosVisuales>>
 
 // Panorama de la matriz de riesgos de todos los procesos (o de uno, con el filtro)
-function InformacionRiesgos({ onVolver, publicados }: Props) {
+function InformacionRiesgos({ onVolver, publicados, procesos: listaProcesos }: Props) {
+  const nombreProceso = (p: string) => listaProcesos.find((x) => x.valor === p)?.etiqueta ?? p
   const [riesgos, setRiesgos] = useState<Riesgo[] | null>(null)
   const [datos, setDatos] = useState<Datos | null>(null)
   // Ocurrencias por riesgo (recurrencia), para "Riesgos prioritarios"
@@ -59,7 +62,7 @@ function InformacionRiesgos({ onVolver, publicados }: Props) {
     const lista = nivelesGrafica(datos.evaluacion)
     const niveles = contarPorNivel(vistos, lista)
     const efectividad = segmentosEfectividad(vistos.map((e) => e.riesgo.efectividad))
-    const procesos = porProceso(evaluados, PROCESOS_RIESGOS, lista)
+    const procesos = porProceso(evaluados, listaProcesos, lista)
     return {
       total: vistos.length,
       lista,
@@ -73,7 +76,7 @@ function InformacionRiesgos({ onVolver, publicados }: Props) {
       conRiesgos: procesos.filter((p) => p.total > 0).length,
       prioritarios: masRecurrentes(vistos, (id) => ocurrencias?.get(id)?.length ?? 0, 8),
     }
-  }, [riesgos, datos, ocurrencias, proceso, todos])
+  }, [riesgos, datos, ocurrencias, proceso, todos, listaProcesos])
 
   return (
     <PanelVisual
@@ -84,7 +87,7 @@ function InformacionRiesgos({ onVolver, publicados }: Props) {
         etiqueta: 'Proceso',
         todos: 'Todos los procesos',
         valor: proceso,
-        opciones: PROCESOS_RIESGOS.map((p) => ({ valor: p, etiqueta: p })),
+        opciones: listaProcesos,
         onChange: setProceso,
       }}
       error={error}
@@ -93,7 +96,7 @@ function InformacionRiesgos({ onVolver, publicados }: Props) {
         resumen?.total === 0
           ? todos
             ? 'Todavía no hay riesgos registrados.'
-            : `${proceso} todavía no tiene riesgos registrados.`
+            : `${nombreProceso(proceso)} todavía no tiene riesgos registrados.`
           : null
       }
     >
@@ -103,7 +106,7 @@ function InformacionRiesgos({ onVolver, publicados }: Props) {
             <TarjetaIndicador
               etiqueta="Riesgos registrados"
               valor={resumen.total}
-              detalle={todos ? `en ${resumen.conRiesgos} de ${PROCESOS_RIESGOS.length} procesos` : proceso}
+              detalle={todos ? `en ${resumen.conRiesgos} de ${listaProcesos.length} procesos` : nombreProceso(proceso)}
             />
             <TarjetaIndicador
               etiqueta={CRITERIOS.riesgos.indicador}

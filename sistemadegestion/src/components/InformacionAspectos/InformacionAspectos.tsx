@@ -8,7 +8,6 @@ import SinValor from '../SinValor/SinValor'
 import TablaDestacados from '../TablaDestacados/TablaDestacados'
 import TarjetaGrafica from '../TarjetaGrafica/TarjetaGrafica'
 import TarjetaIndicador from '../TarjetaIndicador/TarjetaIndicador'
-import { AREAS_ASPECTOS } from '../../config/aspectos'
 import { CRITERIOS } from '../../config/criterios'
 import { cargarDatosVisualesAspectos, listarTodosAspectos } from '../../services/aspectos'
 import type { AspectoConArea } from '../../services/aspectos'
@@ -28,14 +27,16 @@ type Props = {
   onVolver: () => void
   // Modo lectura: lo publicado; editor: su borrador
   publicados: boolean
+  // Áreas en el orden del menú (las creadas desde el sitio al final): clave de la columna "area" y el nombre de su
+  // botón como se ve
+  areas: { clave: string; etiqueta: string }[]
 }
 
 type Datos = Awaited<ReturnType<typeof cargarDatosVisualesAspectos>>
 
-const nombreArea = (clave: string) => AREAS_ASPECTOS.find((a) => a.clave === clave)?.etiqueta ?? clave
-
 // Panorama de la Matriz de Aspectos e Impactos Ambientales de todas las áreas (o de una, con el filtro)
-function InformacionAspectos({ onVolver, publicados }: Props) {
+function InformacionAspectos({ onVolver, publicados, areas: listaAreas }: Props) {
+  const nombreArea = (clave: string) => listaAreas.find((a) => a.clave === clave)?.etiqueta ?? clave
   const [aspectos, setAspectos] = useState<AspectoConArea[] | null>(null)
   const [datos, setDatos] = useState<Datos | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -65,7 +66,7 @@ function InformacionAspectos({ onVolver, publicados }: Props) {
     // El valor F × S más alto es el más significativo
     const lista = nivelesGrafica(datos.evaluacion, true)
     const niveles = contarPorNivel(vistos, lista)
-    const areas = porArea(evaluados, AREAS_ASPECTOS, lista)
+    const areas = porArea(evaluados, listaAreas, lista)
     const tipos = segmentosTipo(vistos)
     return {
       total: vistos.length,
@@ -83,7 +84,7 @@ function InformacionAspectos({ onVolver, publicados }: Props) {
       frecuentes: aspectosFrecuentes(vistos, 6),
       destacados: masSignificativos(vistos, 8),
     }
-  }, [aspectos, datos, area, todas])
+  }, [aspectos, datos, area, todas, listaAreas])
 
   return (
     <PanelVisual
@@ -94,7 +95,7 @@ function InformacionAspectos({ onVolver, publicados }: Props) {
         etiqueta: 'Área',
         todos: 'Todas las áreas',
         valor: area,
-        opciones: AREAS_ASPECTOS.map((a) => ({ valor: a.clave, etiqueta: a.etiqueta })),
+        opciones: listaAreas.map((a) => ({ valor: a.clave, etiqueta: a.etiqueta })),
         onChange: setArea,
       }}
       error={error}
@@ -113,7 +114,7 @@ function InformacionAspectos({ onVolver, publicados }: Props) {
             <TarjetaIndicador
               etiqueta="Aspectos registrados"
               valor={resumen.total}
-              detalle={todas ? `en ${resumen.conAspectos} de ${AREAS_ASPECTOS.length} áreas` : nombreArea(area)}
+              detalle={todas ? `en ${resumen.conAspectos} de ${listaAreas.length} áreas` : nombreArea(area)}
             />
             <TarjetaIndicador
               etiqueta={CRITERIOS.aspectos.indicador}

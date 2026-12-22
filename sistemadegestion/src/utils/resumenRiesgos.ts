@@ -34,10 +34,14 @@ export function contarCeldas(evaluados: RiesgoEvaluado[]) {
 }
 
 // Un renglón por proceso, en el orden recibido, con su desglose por nivel
-export function porProceso(evaluados: RiesgoEvaluado[], procesos: string[], niveles: NivelGrafica[]) {
-  return procesos.map((proceso) => {
+export function porProceso(
+  evaluados: RiesgoEvaluado[],
+  procesos: { valor: string; etiqueta: string }[],
+  niveles: NivelGrafica[],
+) {
+  return procesos.map(({ valor: proceso, etiqueta }) => {
     const delProceso = evaluados.filter((e) => e.riesgo.proceso === proceso)
-    return { clave: proceso, etiqueta: proceso, total: delProceso.length, niveles: contarPorNivel(delProceso, niveles) }
+    return { clave: proceso, etiqueta, total: delProceso.length, niveles: contarPorNivel(delProceso, niveles) }
   })
 }
 

@@ -84,7 +84,7 @@ function verFrecuencia(id: number, frecuencia: number, cat: CatalogosAspectos) {
 
 // Proceso con que nace una fila nueva: el fijo, o la primera opción del interruptor
 const procesoInicial = ({ procesos }: AreaAspectos) =>
-  'fijo' in procesos ? procesos.fijo : 'opciones' in procesos ? procesos.opciones[0] : ''
+  'fijo' in procesos ? procesos.fijo : 'opciones' in procesos ? (procesos.opciones[0] ?? '') : ''
 
 function editarProceso({
   procesos,
@@ -436,7 +436,7 @@ const areaSg: AreaAspectos = {
 
 // Botón del menú: su texto, la clave del área (columna "area"), el proceso de su matriz de riesgos
 // (para relacionar sus aspectos desde la Evaluación de Oportunidades) y su módulo
-const matrizAspectos = (titulo: string, area: AreaAspectos) => ({
+export const matrizAspectos = (titulo: string, area: AreaAspectos) => ({
   titulo,
   area: area.clave,
   procesoRiesgos: area.procesoRiesgos,
@@ -444,7 +444,7 @@ const matrizAspectos = (titulo: string, area: AreaAspectos) => ({
 })
 
 // Botones del menú "Matriz de Aspectos e Impactos Ambientales": uno por área
-export const MATRICES_ASPECTOS = {
+const FIJAS = {
   aspectos_meps: matrizAspectos('Manufactura de EPS', areaMeps),
   aspectos_gch: matrizAspectos('Gestión de Capital Humano', areaGch),
   aspectos_gc: matrizAspectos('Gestión de Calidad', areaGc),
@@ -463,7 +463,16 @@ export const MATRICES_ASPECTOS = {
   aspectos_sg: matrizAspectos('Servicios Generales', areaSg),
 }
 
-export type MatrizAspectos = keyof typeof MATRICES_ASPECTOS
+// Las áreas creadas desde el sitio (botones tipo "area") se agregan al cargar el sitio con vista 'aspectos_area_<id>'
+// y área 'area_<id>' (config/procesosCreados.ts); creado las distingue de las fijas
+export type MatrizAspectos = keyof typeof FIJAS | `aspectos_area_${number}`
+export type DefMatrizAspectos = ReturnType<typeof matrizAspectos> & { creado?: boolean }
+export const MATRICES_ASPECTOS: Record<MatrizAspectos, DefMatrizAspectos> = { ...FIJAS } as Record<MatrizAspectos, DefMatrizAspectos>
 
 // Áreas en el orden del menú (para la Información Visual): clave de la columna "area" y su nombre
-export const AREAS_ASPECTOS = Object.values(MATRICES_ASPECTOS).map((m) => ({ clave: m.area, etiqueta: m.titulo }))
+export const areasAspectos = () =>
+  (Object.keys(MATRICES_ASPECTOS) as MatrizAspectos[]).map((vista) => ({
+    vista,
+    clave: MATRICES_ASPECTOS[vista].area,
+    etiqueta: MATRICES_ASPECTOS[vista].titulo,
+  }))

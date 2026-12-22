@@ -9,7 +9,6 @@ import TablaDestacados from '../TablaDestacados/TablaDestacados'
 import TarjetaGrafica from '../TarjetaGrafica/TarjetaGrafica'
 import TarjetaIndicador from '../TarjetaIndicador/TarjetaIndicador'
 import { CRITERIOS } from '../../config/criterios'
-import { PROCESOS_RIESGOS } from '../../config/matricesRiesgos'
 import { cargarCatalogosOportunidades, listarTodasOportunidades } from '../../services/oportunidades'
 import { formatoFecha } from '../../utils/fecha'
 import { porcentaje } from '../../utils/graficas'
@@ -35,6 +34,9 @@ type Props = {
   onVolver: () => void
   // Modo lectura: lo publicado; editor: su borrador
   publicados: boolean
+  // Procesos en el orden del menú (los creados desde el sitio al final): valor de la columna "proceso" y el nombre
+  // de su botón como se ve (con el nombre cambiado en el Modo editor, si lo hay)
+  procesos: { valor: string; etiqueta: string }[]
 }
 
 // "vence en 12 días", "venció hace 3 días", "vence hoy"
@@ -48,7 +50,8 @@ function textoVigencia(vigencia: string | null, hoy: Date) {
 
 // Panorama de la Evaluación de Oportunidades: qué tan conveniente es abordarlas, de dónde surgen,
 // cuántas ya se tomaron (folio) y cuáles están por vencer
-function InformacionOportunidades({ onVolver, publicados }: Props) {
+function InformacionOportunidades({ onVolver, publicados, procesos: listaProcesos }: Props) {
+  const nombreProceso = (p: string) => listaProcesos.find((x) => x.valor === p)?.etiqueta ?? p
   const [ops, setOps] = useState<Oportunidad[] | null>(null)
   const [cat, setCat] = useState<CatalogosOportunidades | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -92,15 +95,18 @@ function InformacionOportunidades({ onVolver, publicados }: Props) {
       porVencer: conteoVigencia('porvencer'),
       vencidas: conteoVigencia('vencida'),
       celdas: contarCeldas(vistas),
-      porProceso: porGrupo(evaluadas, PROCESOS_RIESGOS, (o) => o.proceso, lista),
-      conOportunidades: PROCESOS_RIESGOS.filter((p) => evaluadas.some((e) => e.oportunidad.proceso === p)).length,
+      porProceso: porGrupo(evaluadas, listaProcesos.map((p) => p.valor), (o) => o.proceso, lista).map((g) => ({
+        ...g,
+        etiqueta: listaProcesos.find((p) => p.valor === g.clave)?.etiqueta ?? g.clave,
+      })),
+      conOportunidades: listaProcesos.filter((p) => evaluadas.some((e) => e.oportunidad.proceso === p.valor)).length,
       porEnfoque: porGrupo(vistas, cat.enfoques, (o) => o.enfoque, lista),
       porOrigen: porGrupo(vistas, cat.origenes, (o) => o.origen, lista),
       seguimiento: segmentosSeguimiento(vistas),
       vigencias,
       prioritarias: masPrioritarias(vistas, 8),
     }
-  }, [ops, cat, proceso, todos, hoy])
+  }, [ops, cat, proceso, todos, hoy, listaProcesos])
 
   return (
     <PanelVisual
@@ -111,7 +117,7 @@ function InformacionOportunidades({ onVolver, publicados }: Props) {
         etiqueta: 'Proceso',
         todos: 'Todos los procesos',
         valor: proceso,
-        opciones: PROCESOS_RIESGOS.map((p) => ({ valor: p, etiqueta: p })),
+        opciones: listaProcesos,
         onChange: setProceso,
       }}
       error={error}
@@ -120,7 +126,7 @@ function InformacionOportunidades({ onVolver, publicados }: Props) {
         resumen?.total === 0
           ? todos
             ? 'Todavía no hay oportunidades registradas.'
-            : `${proceso} todavía no tiene oportunidades registradas.`
+            : `${nombreProceso(proceso)} todavía no tiene oportunidades registradas.`
           : null
       }
     >
@@ -132,8 +138,8 @@ function InformacionOportunidades({ onVolver, publicados }: Props) {
               valor={resumen.total}
               detalle={
                 todos
-                  ? `en ${resumen.conOportunidades} de ${PROCESOS_RIESGOS.length} procesos · ${resumen.beneficios} beneficios esperados`
-                  : `${proceso} · ${resumen.beneficios} beneficios esperados`
+                  ? `en ${resumen.conOportunidades} de ${listaProcesos.length} procesos · ${resumen.beneficios} beneficios esperados`
+                  : `${nombreProceso(proceso)} · ${resumen.beneficios} beneficios esperados`
               }
             />
             <TarjetaIndicador

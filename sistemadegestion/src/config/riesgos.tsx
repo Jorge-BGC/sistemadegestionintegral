@@ -67,7 +67,7 @@ const nivel = (cat: CatalogosRiesgos, s: number | null, p: number | null) =>
 // y la columna Fuente / Actividad sugiere los valores de su propia tabla de actividades
 export const crearModuloRiesgos = (
   proceso: string,
-  tablaActividades: string,
+  tablaActividades: string | string[],
 ): Modulo<Riesgo, RiesgoInput, BorradorRiesgo, CatalogosRiesgos> => ({
   nombre: 'riesgo',
   textoVacio: 'No hay riesgos registrados. Usa el botón + para agregar uno.',

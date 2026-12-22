@@ -9,9 +9,24 @@ type Props = {
   donde: string
   // Nombres que ya usan los botones de este menú (originales y visibles), para no repetirlos
   ocupados: string[]
-  // Página o archivo: se crea aquí; tabla: se abre el diseñador con este nombre
+  // En la Matriz de Riesgos se puede crear un proceso; en la de Aspectos, un área
+  especial?: 'proceso' | 'area'
+  // Página o archivo: se crea aquí; tabla: se abre el diseñador con este nombre; proceso o área: se piden sus datos
   onCrear: (nombre: string, tipo: TipoElemento) => Promise<void>
   onCerrar: () => void
+}
+
+const ESPECIALES: Record<'proceso' | 'area', { tipo: TipoElemento; titulo: string; texto: string }> = {
+  proceso: {
+    tipo: 'proceso',
+    titulo: 'Proceso',
+    texto: 'Una matriz de riesgos para un proceso nuevo, con su evaluación en Evaluación de Oportunidades.',
+  },
+  area: {
+    tipo: 'area',
+    titulo: 'Área',
+    texto: 'Una matriz de aspectos para un área nueva, con sus procesos y actividades (siguiente paso).',
+  },
 }
 
 const TIPOS: { tipo: TipoElemento; titulo: string; texto: string }[] = [
@@ -33,9 +48,10 @@ const TIPOS: { tipo: TipoElemento; titulo: string; texto: string }[] = [
 ]
 
 // "Crear": un botón nuevo en el menú actual, de tipo página, tabla o archivo
-function CrearElemento({ donde, ocupados, onCrear, onCerrar }: Props) {
+function CrearElemento({ donde, ocupados, especial, onCrear, onCerrar }: Props) {
+  const tipos = especial ? [ESPECIALES[especial], ...TIPOS] : TIPOS
   const [nombre, setNombre] = useState('')
-  const [tipo, setTipo] = useState<TipoElemento>('menu')
+  const [tipo, setTipo] = useState<TipoElemento>(tipos[0].tipo)
   const [creando, setCreando] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -67,7 +83,7 @@ function CrearElemento({ donde, ocupados, onCrear, onCerrar }: Props) {
         </label>
         <fieldset className="crear-elemento-tipos">
           <legend>¿Qué hace el botón?</legend>
-          {TIPOS.map((t) => (
+          {tipos.map((t) => (
             <label key={t.tipo} className={tipo === t.tipo ? 'elegido' : undefined}>
               <input
                 type="radio"
@@ -89,7 +105,13 @@ function CrearElemento({ donde, ocupados, onCrear, onCerrar }: Props) {
             Cancelar
           </button>
           <button type="submit" className="crear-elemento-boton principal" disabled={creando}>
-            {creando ? 'Creando…' : tipo === 'tabla' ? 'Siguiente: columnas' : 'Crear'}
+            {creando
+              ? 'Creando…'
+              : tipo === 'tabla'
+                ? 'Siguiente: columnas'
+                : tipo === 'proceso' || tipo === 'area'
+                  ? 'Siguiente: datos'
+                  : 'Crear'}
           </button>
         </footer>
       </form>

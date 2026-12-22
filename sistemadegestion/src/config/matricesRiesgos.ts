@@ -6,13 +6,13 @@ import { crearModuloRiesgos } from './riesgos'
 //   titulo: texto del botón y del dashboard
 //   proceso: nombre exacto en procesos_riesgos (p. ej. "Cadena Suministro", sin "de")
 //   actividades: tabla que sugiere la columna Fuente / Actividad
-const matriz = (titulo: string, proceso: string, actividades: string) => ({
+export const matriz = (titulo: string, proceso: string, actividades: string | string[]) => ({
   titulo,
   proceso,
   modulo: crearModuloRiesgos(proceso, actividades),
 })
 
-export const MATRICES_RIESGOS = {
+const FIJAS = {
   meps: matriz('Manufactura EPS', 'Manufactura EPS', 'actividad_riesgos_meps'),
   epc: matriz('Entrega de Producto al Cliente', 'Entrega de Producto al Cliente', 'actividad_riesgos_epc'),
   dt: matriz('Desarrollo Tecnológico', 'Desarrollo Tecnológico', 'actividad_riesgos_dt'),
@@ -30,7 +30,17 @@ export const MATRICES_RIESGOS = {
   sesg: matriz('Sustentabilidad & ESG', 'Sustentabilidad & ESG', 'actividad_riesgos_sesg'),
 }
 
-export type MatrizRiesgos = keyof typeof MATRICES_RIESGOS
+// Los procesos creados desde el sitio (botones tipo "proceso") se agregan al cargar el sitio con vista y proceso
+// 'proceso_<id>' (config/procesosCreados.ts); creado los distingue de los fijos (sus botones son botones creados)
+export type MatrizRiesgos = keyof typeof FIJAS | `proceso_${number}`
+export type DefMatrizRiesgos = ReturnType<typeof matriz> & { creado?: boolean }
+export const MATRICES_RIESGOS: Record<MatrizRiesgos, DefMatrizRiesgos> = { ...FIJAS } as Record<MatrizRiesgos, DefMatrizRiesgos>
 
-// Procesos en el orden del menú (para la Información Visual)
-export const PROCESOS_RIESGOS = Object.values(MATRICES_RIESGOS).map((m) => m.proceso)
+// Procesos en el orden del menú, los creados al final (para la Información Visual): su vista, el valor de la columna
+// "proceso" y el nombre original de su botón
+export const procesosRiesgos = () =>
+  (Object.keys(MATRICES_RIESGOS) as MatrizRiesgos[]).map((vista) => ({
+    vista,
+    proceso: MATRICES_RIESGOS[vista].proceso,
+    titulo: MATRICES_RIESGOS[vista].titulo,
+  }))

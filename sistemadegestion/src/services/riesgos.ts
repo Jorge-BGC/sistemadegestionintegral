@@ -149,10 +149,11 @@ export async function borrarMaterializacionRiesgo(id: number) {
   if (error) throw new Error(error.message)
 }
 
-// tablaActividades: catálogo de actividades del proceso (actividad_riesgos_gc, actividad_riesgos_meps, …)
+// tablaActividades: catálogo de actividades del proceso (actividad_riesgos_gc, actividad_riesgos_meps, …) o, en un
+// proceso creado desde el sitio, la lista misma
 export async function cargarCatalogosRiesgos(
   proceso: string,
-  tablaActividades: string,
+  tablaActividades: string | string[],
   publicados: boolean,
 ): Promise<CatalogosRiesgos> {
   const [
@@ -170,7 +171,7 @@ export async function cargarCatalogosRiesgos(
   ] = await Promise.all([
     nombres('procesos_riesgos'),
     nombres('tipo'),
-    nombres(tablaActividades),
+    Array.isArray(tablaActividades) ? tablaActividades : nombres(tablaActividades),
     nombres('causa_riesgo'),
     nombres('consecuencia_riesgo'),
     escala('severidad_riesgo'),

@@ -1,0 +1,103 @@
+.datos-proceso {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.datos-proceso-texto,
+.datos-proceso-nota {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.datos-proceso-nota {
+  font-size: 13px;
+}
+
+.datos-proceso-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.datos-proceso-campo span {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.datos-proceso-campo small {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+.datos-proceso-campo textarea,
+.datos-proceso-campo select {
+  margin-top: 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text-h);
+  font: inherit;
+  font-size: 14px;
+}
+
+.datos-proceso-campo textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.datos-proceso-campo textarea:focus,
+.datos-proceso-campo select:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.datos-proceso-error {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 4px;
+  background: var(--alert-bg);
+  color: var(--alert-text);
+  font-size: 13px;
+}
+
+.datos-proceso-pie {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.datos-proceso-boton {
+  padding: 8px 18px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-h);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.datos-proceso-boton:hover:not(:disabled) {
+  background: var(--group-bg);
+}
+
+.datos-proceso-boton.principal {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.datos-proceso-boton.principal:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.datos-proceso-boton:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}

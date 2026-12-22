@@ -51,6 +51,8 @@ type Props = {
     onGuardarElemento: (elemento: string, p: Personalizacion, archivo: File | null) => Promise<void>
     // "Crear": un botón nuevo en este menú (página, tabla o archivo)
     onCrear?: (nombre: string, tipo: TipoElemento) => Promise<void>
+    // Además de página, tabla y archivo: proceso (Matriz de Riesgos) o área (Matriz de Aspectos)
+    especial?: 'proceso' | 'area'
     // Ocultar (true, el ojo) o restaurar (false) un botón principal, original o creado
     onOcultar?: (titulo: string, ocultar: boolean) => Promise<void>
   }
@@ -401,6 +403,7 @@ function Bienvenida({
       {editor?.onCrear && creando && (
         <CrearElemento
           donde={tituloVisible}
+          especial={editor.especial}
           ocupados={[...originales, ...escondidos, ...(secundarias ?? [])].flatMap((o) => [o.titulo, texto(o.titulo)])}
           onCrear={async (nombre, tipo) => {
             await editor.onCrear!(nombre, tipo)

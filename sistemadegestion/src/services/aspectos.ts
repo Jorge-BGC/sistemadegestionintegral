@@ -23,8 +23,10 @@ export type AreaAspectos = {
   //   tabla:    lista para elegir (procesos_aia_meps)
   //   fijo:     ya viene puesto y no se cambia ("Gestión de Calidad")
   //   opciones: interruptor entre pocos valores; el primero viene elegido
-  procesos: { tabla: string } | { fijo: string } | { opciones: string[] }
-  actividades: string // actividad_aia_meps
+  //   lista:    lista para elegir con los valores de un área creada desde el sitio
+  procesos: { tabla: string } | { fijo: string } | { opciones: string[] } | { lista: string[] }
+  // Tabla del catálogo (actividad_aia_meps) o, en un área creada desde el sitio, el catálogo mismo
+  actividades: string | ActividadCatalogo[]
   // Proceso en la matriz de riesgos ("Manufactura EPS"); null si el área no tiene matriz de riesgos
   // (entonces no se ofrece "Relacionar riesgo")
   procesoRiesgos: string | null
@@ -34,7 +36,9 @@ export type AreaAspectos = {
 export const tablaAspectos = (area: AreaAspectos) =>
   tablaRegistros<AspectoAmbiental, AspectoAmbientalInput>('aspectos_ambientales', COLUMNAS, { area: area.clave }, [CAMPO_COMENTARIOS])
 
-async function actividades(tabla: string): Promise<ActividadCatalogo[]> {
+async function actividades(tabla: string | ActividadCatalogo[]): Promise<ActividadCatalogo[]> {
+  if (Array.isArray(tabla))
+    return [...tabla].sort((a, b) => a.principal.localeCompare(b.principal, 'es') || a.sub.localeCompare(b.sub, 'es'))
   const { data, error } = await supabase.from(tabla).select('principal, sub').order('principal').order('sub')
   if (error) throw new Error(`Tabla "${tabla}": ${error.message}`)
   return data
@@ -91,6 +95,7 @@ export async function borrarMaterializacion(id: number) {
 function procesosDelArea({ procesos }: AreaAspectos) {
   if ('fijo' in procesos) return [procesos.fijo]
   if ('opciones' in procesos) return procesos.opciones
+  if ('lista' in procesos) return procesos.lista
   return nombres(procesos.tabla)
 }
 

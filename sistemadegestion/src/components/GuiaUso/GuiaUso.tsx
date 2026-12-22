@@ -188,7 +188,8 @@ const TEMAS: Tema[] = [
           </li>
           <li>
             Escribe el nombre y elige: <b>página con botones</b>, <b>tabla</b> (luego diseñas sus columnas) o{' '}
-            <b>archivo</b> (imagen o PDF).
+            <b>archivo</b> (imagen o PDF). En <b>Matriz de Riesgos</b> también hay <b>proceso</b> (su matriz de riesgos y
+            su evaluación de oportunidades) y en <b>Matriz de Aspectos</b>, <b>área</b> (con sus procesos y actividades).
           </li>
           <li>Llénalo y publica para que lo vean los visitantes.</li>
         </ol>
@@ -196,7 +197,8 @@ const TEMAS: Tema[] = [
           En una tabla creada, <b>Editar estructura</b> cambia sus columnas (también su tipo: una vista previa muestra
           cómo quedará cada dato antes de guardar), y <b>Importar desde Excel</b> carga muchos registros a la vez: revisa
           la columna <b>Revisión</b> antes de agregarlos. En las matrices, <b>Editar estructura</b> también cambia los
-          títulos de grupo.
+          títulos de grupo. En un proceso o un área creada, <b>Datos del proceso</b> / <b>Datos del área</b> (arriba de su
+          matriz) cambia sus actividades y procesos.
         </p>
       </>
     ),

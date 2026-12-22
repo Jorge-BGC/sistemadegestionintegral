@@ -96,7 +96,19 @@ export type DisenoTabla = {
 
 // ── Botones creados desde el sitio ("Crear", migración 20261203010000)
 
-export type TipoElemento = 'menu' | 'tabla' | 'archivo'
+// proceso: matriz de riesgos (y su evaluación de oportunidades) de un proceso nuevo; area: matriz de aspectos de un
+// área nueva (migración 20261222060000)
+export type TipoElemento = 'menu' | 'tabla' | 'archivo' | 'proceso' | 'area'
+
+// Lo que necesita la matriz de un proceso o un área creada (datos_procesos_creados)
+export type DatosProceso = {
+  // Área: valores de la columna Proceso (con uno, ya viene puesto)
+  procesos: string[]
+  // Proceso: sugerencias de Fuente / Actividad; área: catálogo de Actividad / Subactividad
+  actividades: string[] | { principal: string; sub: string }[]
+  // Área: matriz de riesgos relacionada ('proceso_<id>') o null
+  procesoRiesgos: string | null
+}
 
 export type ElementoCreado = {
   id: number

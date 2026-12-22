@@ -9,7 +9,7 @@ import Bienvenida from './components/Bienvenida/Bienvenida'
 import Confirmacion from './components/Confirmacion/Confirmacion'
 import InicioSesion from './components/InicioSesion/InicioSesion'
 import PanelRegistros from './components/PanelRegistros/PanelRegistros'
-import { MATRICES_ASPECTOS, type MatrizAspectos } from './config/aspectos'
+import { MATRICES_ASPECTOS, areasAspectos, type MatrizAspectos } from './config/aspectos'
 import { CRITERIOS } from './config/criterios'
 import {
   DOCUMENTOS,
@@ -24,18 +24,28 @@ import {
   type Norma,
 } from './config/documentos'
 import { MATRICES_OPORTUNIDADES, type MatrizOportunidades } from './config/matricesOportunidades'
-import { MATRICES_RIESGOS, type MatrizRiesgos } from './config/matricesRiesgos'
+import { MATRICES_RIESGOS, procesosRiesgos, type MatrizRiesgos } from './config/matricesRiesgos'
+import { alEditarDatos, registrarCreados, vistaArea, vistaProceso } from './config/procesosCreados'
 import { conColumnasPropias, encabezadosDe, gruposDe, moduloDeTabla } from './config/tablasPersonalizadas'
 import { useDisposicion } from './hooks/useDisposicion'
 import type { Personalizacion } from './services/disposicion'
 import { usePublicacion } from './hooks/usePublicacion'
 import { useSesion } from './hooks/useSesion'
 import { useCreados } from './hooks/useCreados'
-import { crearElemento, documentoDe, eliminarElemento, menuDePagina, moverElemento } from './services/elementos'
+import {
+  crearElemento,
+  crearProceso,
+  documentoDe,
+  eliminarElemento,
+  guardarDatosProceso,
+  menuDePagina,
+  moverElemento,
+} from './services/elementos'
+import DatosProceso from './components/DatosProceso/DatosProceso'
 import type { DestinoMover } from './components/MoverElemento/MoverElemento'
 import { cerrarSesion } from './services/sesion'
 import type { ClaveCriterios } from './types/criterios'
-import type { ElementoCreado, MatrizEditable, TipoElemento } from './types/tablas'
+import type { DatosProceso as Datos, ElementoCreado, MatrizEditable, TipoElemento } from './types/tablas'
 import type { Modulo, Registro } from './types/registros'
 import { hojaDeModulo } from './utils/hojaModulo'
 
@@ -104,15 +114,21 @@ const ACTIVIDAD = 'Actividad reciente'
 const GUIA = 'Guía de uso'
 
 // Lo creado desde el sitio con "Crear": páginas con botones (su vista es también la clave de su menú),
-// tablas (por id de tabla) y archivos (por id de botón)
-type VistaCreada = `menu_${number}` | `tabla_${number}` | `archivo_${number}`
+// tablas (por id de tabla), archivos (por id de botón) y procesos y áreas (su matriz, config/procesosCreados.tsx)
+type VistaCreada = `menu_${number}` | `tabla_${number}` | `archivo_${number}` | `proceso_${number}` | `aspectos_area_${number}`
 const vistaDe = (e: ElementoCreado): VistaCreada =>
   e.tipo === 'menu'
     ? (menuDePagina(e.id) as VistaCreada)
     : e.tipo === 'tabla'
       ? `tabla_${e.tablaId ?? 0}`
-      : `archivo_${e.id}`
-const esVistaCreada = (v: Vista): v is VistaCreada => /^(menu|tabla|archivo)_\d+$/.test(v)
+      : e.tipo === 'proceso'
+        ? (vistaProceso(e.id) as VistaCreada)
+        : e.tipo === 'area'
+          ? (vistaArea(e.id) as VistaCreada)
+          : `archivo_${e.id}`
+const esVistaCreada = (v: Vista): v is VistaCreada => /^(menu|tabla|archivo|proceso|aspectos_area)_\d+$/.test(v)
+// Un proceso o un área creada: su botón no se mueve a otro menú
+const esProcesoCreado = (e: ElementoCreado) => e.tipo === 'proceso' || e.tipo === 'area'
 
 const esMatrizRiesgos = (v: Vista): v is MatrizRiesgos => v in MATRICES_RIESGOS
 const esMatrizAspectos = (v: Vista): v is MatrizAspectos => v in MATRICES_ASPECTOS
@@ -136,6 +152,12 @@ function App() {
   const publicacion = usePublicacion(editor)
   const disposicion = useDisposicion(editor)
   const creados = useCreados(editor)
+  // Los procesos y áreas creados entran a las listas de matrices antes de armar los menús
+  useMemo(() => registrarCreados(creados.elementos, creados.datos), [creados.elementos, creados.datos])
+  // Proceso o área por crear (después de elegir nombre y tipo en "Crear") y de cuál se editan los datos
+  const [nuevoProceso, setNuevoProceso] = useState<{ tipo: 'proceso' | 'area'; nombre: string } | null>(null)
+  const [editandoDatos, setEditandoDatos] = useState<number | null>(null)
+  useEffect(() => alEditarDatos(setEditandoDatos), [])
   const [acceso, setAcceso] = useState(pideAcceso)
   // Tabla nueva en diseño: en qué menú irá su botón y con qué nombre
   const [nuevaTabla, setNuevaTabla] = useState<{ menu: string; nombre: string } | null>(null)
@@ -166,12 +188,13 @@ function App() {
           { titulo: 'Certificados', vista: 'certificados' },
         ]
       case 'riesgos':
-        return (Object.keys(MATRICES_RIESGOS) as MatrizRiesgos[]).map((v) => ({
+        // Los procesos creados son botones creados: no van aquí (sí en Oportunidades, donde salen de ellos)
+        return (Object.keys(MATRICES_RIESGOS) as MatrizRiesgos[]).filter((v) => !MATRICES_RIESGOS[v].creado).map((v) => ({
           titulo: MATRICES_RIESGOS[v].titulo,
           vista: v,
         }))
       case 'ambiental':
-        return (Object.keys(MATRICES_ASPECTOS) as MatrizAspectos[]).map((v) => ({
+        return (Object.keys(MATRICES_ASPECTOS) as MatrizAspectos[]).filter((v) => !MATRICES_ASPECTOS[v].creado).map((v) => ({
           titulo: MATRICES_ASPECTOS[v].titulo,
           vista: v,
         }))
@@ -240,6 +263,24 @@ function App() {
     return ruta
   }
 
+  // Procesos y áreas con el nombre de su botón como se ve (para la Información Visual)
+  const procesosVisibles = (menu: 'riesgos' | 'oportunidades_menu') =>
+    procesosRiesgos().map((p) => ({
+      valor: p.proceso,
+      etiqueta: nombreDe(menu === 'riesgos' ? p.vista : `oportunidades_${p.vista}`, menu) || p.titulo,
+    }))
+  const areasVisibles = () =>
+    areasAspectos().map((a) => ({ clave: a.clave, etiqueta: nombreDe(a.vista, 'ambiental') || a.etiqueta }))
+  // Matrices de riesgos creadas que un área puede relacionar: las que no tienen ya otra área
+  function riesgosLibres(area: number | null) {
+    const usados = new Set(
+      [...creados.datos].filter(([id, d]) => id !== area && d.procesoRiesgos).map(([, d]) => d.procesoRiesgos),
+    )
+    return creados.elementos
+      .filter((e) => e.tipo === 'proceso' && !usados.has(`proceso_${e.id}`))
+      .map((e) => ({ valor: `proceso_${e.id}`, etiqueta: nombreDe(vistaProceso(e.id), 'riesgos') }))
+  }
+
   // "Matriz de Riesgos · Manufactura EPS": la ruta sin Inicio (nombre del archivo al exportar una tabla)
   const rutaDe = (v: Vista) =>
     migas(v)
@@ -305,7 +346,10 @@ function App() {
     [creados.matrices, creados.tablas],
   )
   function conPropias<R extends Registro, I, B, C>(clave: string, m: Modulo<R, I, B, C>, tabla: MatrizEditable) {
-    let envuelto = modulosMatrices.get(clave) as ReturnType<typeof conColumnasPropias<R, I, B, C>> | undefined
+    type Envuelto = ReturnType<typeof conColumnasPropias<R, I, B, C>>
+    const guardado = modulosMatrices.get(clave) as { base: unknown; envuelto: Envuelto } | undefined
+    // Se rehace también si cambió el módulo base (los datos de un proceso o un área creada)
+    let envuelto = guardado?.base === m ? guardado.envuelto : undefined
     if (!envuelto) {
       envuelto = conColumnasPropias(
         m,
@@ -314,7 +358,7 @@ function App() {
         creados.matrices.originales[tabla] ?? [],
         creados.tablas,
       )
-      modulosMatrices.set(clave, envuelto)
+      modulosMatrices.set(clave, { base: m, envuelto })
     }
     return envuelto
   }
@@ -439,7 +483,7 @@ function App() {
             await creados.recargar()
             publicacion.revisar()
           },
-          mover: editable
+          mover: editable && !esProcesoCreado(e)
             ? {
                 destinos: destinosMover(e, clave),
                 onMover: async (destino: string) => {
@@ -452,13 +496,18 @@ function App() {
         })),
       editor: editable
         ? {
+            especial: clave === 'riesgos' ? ('proceso' as const) : clave === 'ambiental' ? ('area' as const) : undefined,
             onCrear: async (nombre: string, tipo: TipoElemento) => {
+              if (tipo === 'proceso' || tipo === 'area') {
+                setNuevoProceso({ tipo, nombre })
+                return
+              }
               if (tipo === 'tabla') {
                 setNuevaTabla({ menu: clave, nombre })
                 setVista('crear_tabla')
                 return
               }
-              await crearElemento(clave, nombre, tipo)
+              await crearElemento(clave, nombre, tipo as 'menu' | 'archivo')
               await creados.recargar()
               publicacion.revisar()
             },
@@ -680,7 +729,7 @@ function App() {
       case 'certificados':
         return <Bienvenida key="certificados" {...menu('certificados')} titulo="Certificados" onVolver={ir('inicio')} />
       case 'informacion':
-        return <InformacionRiesgos onVolver={ir('riesgos')} publicados={!editable} />
+        return <InformacionRiesgos onVolver={ir('riesgos')} publicados={!editable} procesos={procesosVisibles('riesgos')} />
       case 'riesgos':
         return (
           <Bienvenida
@@ -717,7 +766,7 @@ function App() {
           />
         )
       case 'informacion_aspectos':
-        return <InformacionAspectos onVolver={ir('ambiental')} publicados={!editable} />
+        return <InformacionAspectos onVolver={ir('ambiental')} publicados={!editable} areas={areasVisibles()} />
       case 'oportunidades_menu':
         return (
           <Bienvenida
@@ -733,7 +782,13 @@ function App() {
           />
         )
       case 'informacion_oportunidades':
-        return <InformacionOportunidades onVolver={ir('oportunidades_menu')} publicados={!editable} />
+        return (
+          <InformacionOportunidades
+            onVolver={ir('oportunidades_menu')}
+            publicados={!editable}
+            procesos={procesosVisibles('oportunidades_menu')}
+          />
+        )
       case 'pendientes_riesgos':
         return editable ? (
           <PendientesProcesos
@@ -780,6 +835,12 @@ function App() {
     }
   }
 
+  // Proceso o área cuyos datos se están editando ("Datos del proceso / del área")
+  const elementoDatos = editandoDatos === null ? undefined : creados.elementos.find((e) => e.id === editandoDatos)
+  const datosEditados = elementoDatos
+    ? { e: elementoDatos, datos: creados.datos.get(elementoDatos.id) ?? { procesos: [], actividades: [], procesoRiesgos: null } }
+    : null
+
   if (cargando) return <PantallaCarga />
 
   return (
@@ -808,6 +869,35 @@ function App() {
           confirmar="Publicar"
           onConfirmar={publicacion.publicar}
           onCancelar={publicacion.cancelarPublicar}
+        />
+      )}
+      {editor && nuevoProceso && (
+        <DatosProceso
+          tipo={nuevoProceso.tipo}
+          nombre={nuevoProceso.nombre}
+          matricesRiesgos={riesgosLibres(null)}
+          onGuardar={async (datos: Datos) => {
+            const id = await crearProceso(nuevoProceso.tipo, nuevoProceso.nombre, datos)
+            await creados.recargar()
+            publicacion.revisar()
+            setNuevoProceso(null)
+            setVista(nuevoProceso.tipo === 'proceso' ? vistaProceso(id) : vistaArea(id))
+          }}
+          onCerrar={() => setNuevoProceso(null)}
+        />
+      )}
+      {editor && datosEditados && (
+        <DatosProceso
+          tipo={datosEditados.e.tipo as 'proceso' | 'area'}
+          nombre={nombreDe(vistaDe(datosEditados.e), datosEditados.e.menu as Vista)}
+          inicial={datosEditados.datos}
+          matricesRiesgos={riesgosLibres(datosEditados.e.id)}
+          onGuardar={async (datos: Datos) => {
+            await guardarDatosProceso(datosEditados.e.id, datos)
+            await creados.recargar()
+            setEditandoDatos(null)
+          }}
+          onCerrar={() => setEditandoDatos(null)}
         />
       )}
       {acceso && !editor && <InicioSesion onListo={cerrarAcceso} onCerrar={cerrarAcceso} />}
