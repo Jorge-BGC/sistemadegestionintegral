@@ -61,14 +61,33 @@ const fecha = (s: string) => {
   return m ? `${m[3]}${m[2]}${m[1]}` : null
 }
 
+// Número al principio de la celda, como se ve en la tabla (es-MX): "1,234.5", "-15", "3,75" (si así se escribió) o
+// "2: Menor". null si la celda no empieza con un número
+function numeroDe(s: string) {
+  const m = s.trim().match(/^(-?\d{1,3}(?:,\d{3})+(?:\.\d+)?|-?\d+(?:[.,]\d+)?)(?=$|[\s:])/)
+  if (!m) return null
+  const t = /^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(m[1]) ? m[1].replace(/,/g, '') : m[1].replace(',', '.')
+  const n = Number(t)
+  return Number.isFinite(n) ? n : null
+}
+
 const comparador = new Intl.Collator('es', { numeric: true, sensitivity: 'base' })
 
-// Compara dos celdas de menor a mayor: números como números ("9" antes que "10", "2: Menor" antes que
-// "10: …"), fechas por fecha y texto en orden alfabético. dir: 1 ascendente, -1 descendente; lo vacío, al final
+// Compara dos celdas de menor a mayor: números como números ("9" antes que "10", "-15" antes que "3",
+// "999" antes que "1,234", "2: Menor" antes que "10: …"), fechas por fecha y texto en orden alfabético. dir: 1
+// ascendente, -1 descendente; lo vacío, al final
 export function compararCeldas(a: string, b: string, dir: 1 | -1) {
   if (vacio(a) || vacio(b)) return vacio(a) === vacio(b) ? 0 : vacio(a) ? 1 : -1
   const fa = fecha(a)
   const fb = fecha(b)
-  const r = fa && fb ? fa.localeCompare(fb) : comparador.compare(a.replace(/,(?=\d)/, '.'), b.replace(/,(?=\d)/, '.'))
+  const na = numeroDe(a)
+  const nb = numeroDe(b)
+  // Números (con separador de miles o negativos) por su valor; si empatan, por el texto ("2: Menor" / "2: Moderado")
+  const r =
+    fa && fb
+      ? fa.localeCompare(fb)
+      : na !== null && nb !== null && na !== nb
+        ? na - nb
+        : comparador.compare(a, b)
   return r * dir
 }
