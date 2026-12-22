@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Alerta from '../Alerta/Alerta'
 import BotonIcono from '../BotonIcono/BotonIcono'
 import Confirmacion from '../Confirmacion/Confirmacion'
@@ -7,9 +7,11 @@ import EditorCalculo from '../EditorCalculo/EditorCalculo'
 import EditorOpciones from '../EditorOpciones/EditorOpciones'
 import type { FuenteConteo } from '../EditorCalculo/EditorCalculo'
 import Icono from '../Icono/Icono'
-import { columnaNueva, columnasDe, conOpciones, disenoDe, problemaOpciones } from '../../utils/disenoTabla'
-import { MATRICES_EDITABLES, TIPOS_COLUMNA, destinosRelacion } from '../../config/tablasPersonalizadas'
-import { crearTabla, esperarTabla, modificarColumnasMatriz, modificarTabla } from '../../services/tablas'
+import VistaPreviaTipo from '../VistaPreviaTipo/VistaPreviaTipo'
+import { columnaNueva, columnasDe, conOpciones, disenoDe, opcionNueva, problemaOpciones } from '../../utils/disenoTabla'
+import { TIPOS_CONVERTIBLES, convertible, vistaPrevia } from '../../utils/convertirTipo'
+import { MATRICES_EDITABLES, PREFIJO_GRUPO, TIPOS_COLUMNA, destinosRelacion } from '../../config/tablasPersonalizadas'
+import { crearTabla, esperarTabla, modificarColumnasMatriz, modificarTabla, valoresColumna } from '../../services/tablas'
 import type {
   ColumnaBorrador,
   ColumnaOriginal,
@@ -45,6 +47,8 @@ type Props = {
       // ellos y sus columnas propias
       matriz: MatrizEditable
       encabezados: string[]
+      // Títulos de grupo originales (en orden), para renombrarlos
+      grupos: string[]
       originales: ColumnaOriginal[]
       propias: ColumnaPersonalizada[]
       onGuardada: () => void | Promise<void>
@@ -108,8 +112,18 @@ function DisenadorTabla(props: Props) {
             titulo: o?.titulo ?? '',
             oculta: o?.oculta ?? false,
             ocultable: MATRICES_EDITABLES[props.matriz].ocultables.includes(clave),
+            comentario: o?.comentario ?? false,
           }
         })
+      : [],
+  )
+  // Matriz: títulos de grupo (texto nuevo; '' = el original)
+  const [grupos, setGrupos] = useState<{ clave: string; titulo: string }[]>(() =>
+    'matriz' in props
+      ? props.grupos.map((clave) => ({
+          clave,
+          titulo: props.originales.find((x) => x.clave === PREFIJO_GRUPO + clave)?.titulo ?? '',
+        }))
       : [],
   )
   const cambiarOriginal = (i: number, parte: Partial<OriginalBorrador>) =>
@@ -168,6 +182,36 @@ function DisenadorTabla(props: Props) {
   const guardadas = 'tabla' in props ? props.tabla.columnas : 'matriz' in props ? props.propias : []
   const quitadas = guardadas.filter((g) => !diseno.columnas.some((c) => c.id === g.id))
 
+  // ── Cambiar el tipo de una columna guardada: sus valores (borrador y publicado) para la vista previa
+  const tablaFisica = 'tabla' in props ? `tp_${props.tabla.id}` : 'matriz' in props ? props.matriz : null
+  const [valores, setValores] = useState<Record<number, unknown[] | 'cargando' | { error: string }>>({})
+  const cambiadas = diseno.columnas.filter((c) => c.id !== null && c.tipoGuardado !== null && c.tipo !== c.tipoGuardado)
+  const porLeer = cambiadas.filter((c) => !(c.id! in valores)).map((c) => c.id!)
+  useEffect(() => {
+    if (!tablaFisica || !porLeer.length) return
+    setValores((v) => ({ ...v, ...Object.fromEntries(porLeer.map((id) => [id, 'cargando' as const])) }))
+    for (const id of porLeer) {
+      valoresColumna(tablaFisica, `c${id}`)
+        .then((lista) => setValores((v) => ({ ...v, [id]: lista })))
+        .catch((e: Error) => setValores((v) => ({ ...v, [id]: { error: e.message } })))
+    }
+    // porLeer cambia solo cuando aparece una columna nueva por leer
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tablaFisica, porLeer.join()])
+  const opcionesDe = (c: ColumnaBorrador) => c.opciones.map((o) => o.nombre.trim()).filter(Boolean)
+  // Por qué todavía no se puede guardar el cambio de tipo de una columna; null si se puede
+  function problemaTipo(c: ColumnaBorrador) {
+    const nombre = c.nombre.trim()
+    if (!convertible(c.tipoGuardado!, c.tipo)) return `El tipo de «${nombre}» solo se puede cambiar entre Texto, Número, Fecha, Lista de opciones y Sí / No.`
+    const v = valores[c.id!]
+    if (v === undefined || v === 'cargando') return `Espera la vista previa de «${nombre}».`
+    if (!Array.isArray(v)) return v.error
+    const { registrosConError } = vistaPrevia(v, c.tipoGuardado!, c.tipo, opcionesDe(c))
+    return registrosConError
+      ? `${registrosConError} ${registrosConError === 1 ? 'valor' : 'valores'} de «${nombre}» no se ${registrosConError === 1 ? 'puede' : 'pueden'} convertir: revisa su vista previa.`
+      : null
+  }
+
   // Lo mínimo para no mandar algo claramente incompleto; la base valida todo lo demás
   function revisar() {
     if (!enMatriz && !diseno.nombre.trim()) return 'Escribe el nombre de la tabla.'
@@ -189,6 +233,10 @@ function DisenadorTabla(props: Props) {
       const cruces = opciones(eje_y) * opciones(eje_x)
       if (Object.values(celdas).filter((v) => v).length < cruces)
         return `Escribe el valor de cada cruce de «${c.nombre.trim()}».`
+    }
+    for (const c of cambiadas) {
+      const problema = problemaTipo(c)
+      if (problema) return problema
     }
     const sinDestino = diseno.columnas.find((c) => c.tipo === 'relacion' && !c.relacion)
     if (sinDestino) return `Elige con qué tabla se relaciona «${sinDestino.nombre.trim()}».`
@@ -214,7 +262,21 @@ function DisenadorTabla(props: Props) {
     setError(null)
     try {
       if ('matriz' in props) {
-        await modificarColumnasMatriz(props.matriz, originales, diseno)
+        // Los títulos de grupo van como un encabezado más (clave "grupo:<título original>")
+        await modificarColumnasMatriz(
+          props.matriz,
+          [
+            ...originales,
+            ...grupos.map((g) => ({
+              clave: PREFIJO_GRUPO + g.clave,
+              titulo: g.titulo,
+              oculta: false,
+              ocultable: false,
+              comentario: false,
+            })),
+          ],
+          diseno,
+        )
         // La API tarda un momento en reconocer columnas nuevas
         await new Promise((r) => setTimeout(r, 1500))
         await props.onGuardada()
@@ -251,7 +313,7 @@ function DisenadorTabla(props: Props) {
         {enMatriz
           ? 'Cambia el encabezado de las columnas de la matriz, oculta las que no se usan en cálculos y agrega columnas propias (valen para toda la matriz). Las columnas de las que dependen los cálculos no se ocultan.'
           : editando
-            ? 'Cambia nombres, obligatorias, opciones y el orden, agrega columnas o archiva las que ya no uses (sus datos se conservan). El tipo de una columna guardada no cambia.'
+            ? 'Cambia nombres, obligatorias, opciones y el orden, agrega columnas o archiva las que ya no uses (sus datos se conservan). El tipo de una columna guardada se puede cambiar entre Texto, Número, Fecha, Lista de opciones y Sí / No, con una vista previa de cómo quedarán sus datos.'
             : 'Diseña una tabla nueva para capturar información (por ejemplo, una matriz de desechos). Al crearla, su botón aparece en el menú donde pulsaste “Crear”; se captura igual que las matrices, con borrador y “Publicar cambios”.'}
       </p>
 
@@ -259,8 +321,9 @@ function DisenadorTabla(props: Props) {
         <section className="disenador-tarjeta">
           <h2>Columnas de la matriz</h2>
           <p className="disenador-ayuda">
-            Escribe un encabezado nuevo para cambiar el texto (vacío = el original). Las que tienen candado alimentan
-            cálculos, la Información Visual o son obligatorias: no se ocultan.
+            Escribe un encabezado nuevo para cambiar el texto (vacío = el original). Las que dicen «Fija» alimentan
+            cálculos, la Información Visual o son obligatorias: no se ocultan. «Comentario» agrega el botón «i» para
+            comentar el dato al llenar el registro.
           </p>
           <ul className="disenador-originales">
             {originales.map((o, i) => (
@@ -290,9 +353,46 @@ function DisenadorTabla(props: Props) {
                     Fija
                   </span>
                 )}
+                {o.clave === 'N.' ? (
+                  <span />
+                ) : (
+                  <label className="disenador-obligatoria" title="Permitir comentario: botón «i» al llenar el registro">
+                    <input
+                      type="checkbox"
+                      checked={o.comentario}
+                      onChange={(e) => cambiarOriginal(i, { comentario: e.target.checked })}
+                    />
+                    Comentario
+                  </label>
+                )}
               </li>
             ))}
           </ul>
+          {grupos.length > 0 && (
+            <>
+              <h3 className="disenador-subtitulo">Títulos de grupo</h3>
+              <p className="disenador-ayuda">
+                Los títulos que agrupan columnas en el encabezado de la tabla (vacío = el original). «
+                {grupos.at(-1)!.clave}» agrupa las columnas propias.
+              </p>
+              <ul className="disenador-originales disenador-grupos">
+                {grupos.map((g, i) => (
+                  <li key={g.clave}>
+                    <span className="disenador-original-clave">{g.clave}</span>
+                    <input
+                      value={g.titulo}
+                      maxLength={80}
+                      placeholder={g.clave}
+                      aria-label={`Título nuevo del grupo ${g.clave}`}
+                      onChange={(e) =>
+                        setGrupos((gs) => gs.map((x, j) => (j === i ? { ...x, titulo: e.target.value } : x)))
+                      }
+                    />
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </section>
       ) : (
         <section className="disenador-tarjeta">
@@ -415,8 +515,14 @@ function DisenadorTabla(props: Props) {
                     <select
                       value={c.tipo}
                       aria-label={`Tipo de ${nombre}`}
-                      disabled={guardada}
-                      title={guardada ? 'El tipo de una columna guardada no se cambia' : undefined}
+                      disabled={guardada && !TIPOS_CONVERTIBLES.includes(c.tipoGuardado!)}
+                      title={
+                        guardada
+                          ? TIPOS_CONVERTIBLES.includes(c.tipoGuardado!)
+                            ? 'Se puede cambiar entre Texto, Número, Fecha, Lista de opciones y Sí / No (con vista previa)'
+                            : 'El tipo de esta columna no se cambia'
+                          : undefined
+                      }
                       onChange={(e) => {
                         const tipo = e.target.value as TipoColumna
                         // Una calculada no se captura: no puede ser obligatoria
@@ -428,7 +534,11 @@ function DisenadorTabla(props: Props) {
                       }}
                     >
                       {TIPOS_COLUMNA.map((t) => (
-                        <option key={t.tipo} value={t.tipo}>
+                        <option
+                          key={t.tipo}
+                          value={t.tipo}
+                          disabled={guardada && t.tipo !== c.tipoGuardado && !convertible(c.tipoGuardado!, t.tipo)}
+                        >
                           {t.nombre}
                         </option>
                       ))}
@@ -441,6 +551,15 @@ function DisenadorTabla(props: Props) {
                         onChange={(e) => cambiarColumna(i, { obligatoria: e.target.checked })}
                       />
                       Obligatoria
+                    </label>
+                    <label className="disenador-obligatoria" title="Permitir comentario: botón «i» al llenar el registro">
+                      <input
+                        type="checkbox"
+                        checked={c.comentario}
+                        disabled={c.archivada}
+                        onChange={(e) => cambiarColumna(i, { comentario: e.target.checked })}
+                      />
+                      Permitir comentario
                     </label>
                     <span className="disenador-botones">
                       <button
@@ -494,6 +613,23 @@ function DisenadorTabla(props: Props) {
                       ? 'Archivada: no se muestra ni se exige; sus datos se conservan.'
                       : TIPOS_COLUMNA.find((t) => t.tipo === c.tipo)?.ayuda}
                   </small>
+                  {guardada && c.tipoGuardado && c.tipo !== c.tipoGuardado && (
+                    <VistaPreviaTipo
+                      nombre={nombre}
+                      de={c.tipoGuardado}
+                      a={c.tipo}
+                      valores={valores[c.id!] ?? 'cargando'}
+                      opciones={opcionesDe(c)}
+                      onAgregarOpciones={(faltantes) =>
+                        cambiar({
+                          columnas: conOpciones(diseno.columnas, c.clave, [
+                            ...c.opciones.filter((o) => o.nombre.trim()),
+                            ...faltantes.map((f) => opcionNueva(f)),
+                          ]),
+                        })
+                      }
+                    />
+                  )}
                   {c.tipo === 'opciones' && (
                     <EditorOpciones
                       nombre={nombre}
@@ -599,6 +735,12 @@ function DisenadorTabla(props: Props) {
                     <li>
                       Se eliminarán {quitadas.map((q) => `«${q.nombre}»`).join(', ')}: solo si nunca tuvieron datos (si
                       los tienen, archívalas).
+                    </li>
+                  )}
+                  {cambiadas.length > 0 && (
+                    <li>
+                      Cambia el tipo de {cambiadas.map((c) => `«${c.nombre.trim()}»`).join(', ')}: sus valores se convierten
+                      como en la vista previa, en el borrador y en lo publicado.
                     </li>
                   )}
                   <li>No se puede hacer obligatoria una columna con registros vacíos ni quitar una opción en uso.</li>

@@ -1,0 +1,75 @@
+/* Vista previa de cambiar el tipo de una columna guardada (Editar estructura) */
+.vista-tipo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-left: 4px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--surface);
+  font-size: 13px;
+  color: var(--text-h);
+}
+
+.vista-tipo.bien {
+  border-left-color: var(--estado-bien);
+}
+
+.vista-tipo.error {
+  border-left-color: var(--estado-mal);
+}
+
+.vista-tipo-resumen {
+  margin: 0;
+}
+
+.vista-tipo-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.vista-tipo-tabla th,
+.vista-tipo-tabla td {
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.vista-tipo-tabla th {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.vista-tipo-tabla .centro {
+  text-align: center;
+}
+
+.vista-tipo-tabla tr.falla td {
+  color: var(--estado-mal);
+}
+
+.vista-tipo-mas {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text);
+}
+
+.vista-tipo-agregar {
+  align-self: flex-start;
+  padding: 5px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--accent);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.vista-tipo-agregar:hover {
+  background: var(--accent-suave);
+}

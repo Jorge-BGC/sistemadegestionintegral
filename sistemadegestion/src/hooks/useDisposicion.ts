@@ -65,6 +65,11 @@ export function useDisposicion(editor: string | null) {
     })
   }, [])
 
+  // Volver a leer todo (p. ej. después de mover un botón a otro menú: su nombre, color y oculto se fueron con él)
+  const recargar = useCallback(async () => {
+    setDatos(await leerMenus(editor === null))
+  }, [editor])
+
   const listo = leidoPara === editor
-  return { listo, orden, personalizacion, ocultos, ocultar, guardarOrden: guardarOrdenMenu, guardarElemento }
+  return { listo, orden, personalizacion, ocultos, ocultar, guardarOrden: guardarOrdenMenu, guardarElemento, recargar }
 }

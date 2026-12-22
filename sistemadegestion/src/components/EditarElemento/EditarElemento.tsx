@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import Modal from '../Modal/Modal'
 import { estiloColor } from '../../utils/color'
-import { TIPOS_ICONO, problemaIcono, urlIcono } from '../../services/disposicion'
+import { BUCKET_ICONOS, TIPOS_ICONO, problemaIcono } from '../../services/disposicion'
+import { useUrlArchivo } from '../../hooks/useUrlArchivo'
 import type { Personalizacion } from '../../services/disposicion'
 import './EditarElemento.css'
 
@@ -33,7 +34,8 @@ function EditarElemento({ tipo, original, actual, onGuardar, onCerrar }: Props) 
   const [error, setError] = useState<string | null>(null)
   const esBoton = tipo === 'boton'
   const mostrado = texto.trim() || original
-  const iconoVisible = vistaIcono ?? (iconoRuta ? urlIcono(iconoRuta) : null)
+  const iconoGuardado = useUrlArchivo(BUCKET_ICONOS, iconoRuta)
+  const iconoVisible = vistaIcono ?? iconoGuardado
 
   // Vista previa local del icono elegido: URL temporal que se libera al cambiarlo, quitarlo o cerrar
   const urlTemporal = useRef<string | null>(null)

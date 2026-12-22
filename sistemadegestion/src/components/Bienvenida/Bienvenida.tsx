@@ -7,7 +7,11 @@ import CrearElemento from '../CrearElemento/CrearElemento'
 import EditarElemento from '../EditarElemento/EditarElemento'
 import EditarPortada from '../EditarPortada/EditarPortada'
 import Icono from '../Icono/Icono'
-import { FOTO, TITULO, ordenarPor, urlIcono } from '../../services/disposicion'
+import MoverElemento from '../MoverElemento/MoverElemento'
+import type { DestinoMover } from '../MoverElemento/MoverElemento'
+import { BUCKET_ICONOS, FOTO, TITULO, ordenarPor } from '../../services/disposicion'
+import { useUrlArchivo } from '../../hooks/useUrlArchivo'
+import ImagenGuardada from '../ImagenGuardada/ImagenGuardada'
 import type { Personalizacion } from '../../services/disposicion'
 import { useBloquearNavegacion } from '../../hooks/useBloqueoNavegacion'
 import { useMarcarModoEditor } from '../../hooks/useModoEditor'
@@ -21,6 +25,8 @@ export type OpcionInicio = {
   onAbrir: () => void
   // Botones creados desde el sitio: en el Modo editor se pueden eliminar (la base solo lo permite si está vacío)
   onEliminar?: () => Promise<void>
+  // Botones creados: en el Modo editor se pueden pasar a otro menú ("Mover a…")
+  mover?: { destinos: DestinoMover[]; onMover: (menu: string) => Promise<void> }
 }
 
 type Props = {
@@ -86,6 +92,7 @@ function Bienvenida({
   const [creando, setCreando] = useState(false)
   // Botón creado que espera confirmación para eliminarse
   const [porEliminar, setPorEliminar] = useState<OpcionInicio | null>(null)
+  const [porMover, setPorMover] = useState<OpcionInicio | null>(null)
   const modo = acomodo !== null
   // Con el Modo editor abierto no se sale desde la franja (tampoco con la flecha)
   useBloquearNavegacion(modo)
@@ -97,12 +104,13 @@ function Bienvenida({
   // Icono a la izquierda del nombre (decorativo: el nombre ya dice qué es)
   const icono = (clave: string) => {
     const ruta = personalizacion?.get(clave)?.icono
-    return ruta ? <img className="bienvenida-icono" src={urlIcono(ruta)} alt="" /> : null
+    return ruta ? <ImagenGuardada bucket={BUCKET_ICONOS} ruta={ruta} className="bienvenida-icono" /> : null
   }
   const tituloVisible = personalizacion?.get(TITULO)?.texto ?? titulo
   // Foto de la portada: la elegida en el Modo editor o, si no hay, la original
   const rutaFoto = personalizacion?.get(FOTO)?.icono ?? null
-  const fotoVisible = rutaFoto ? urlIcono(rutaFoto) : foto
+  const fotoGuardada = useUrlArchivo(BUCKET_ICONOS, rutaFoto)
+  const fotoVisible = rutaFoto ? fotoGuardada : foto
   const [editandoFoto, setEditandoFoto] = useState(false)
   const porClave = new Map([...originales, ...(secundarias ?? [])].map((o) => [o.titulo, o]))
 
@@ -252,6 +260,19 @@ function Bienvenida({
           <Icono nombre="ocultar" />
         </button>
       )}
+      {porClave.get(clave)?.mover && (
+        <button
+          type="button"
+          className="bienvenida-lapiz bienvenida-mover"
+          onClick={() => setPorMover(porClave.get(clave)!)}
+          title={`Mover “${texto(clave)}” a otro menú`}
+          aria-label={`Mover ${texto(clave)} a otro menú`}
+          draggable={false}
+          onDragStart={(e) => e.preventDefault()}
+        >
+          <Icono nombre="mover" />
+        </button>
+      )}
       {porClave.get(clave)?.onEliminar && (
         <button
           type="button"
@@ -281,7 +302,7 @@ function Bienvenida({
       {/* En la portada el título va sobre la foto de la planta, como en el SharePoint */}
       <div
         className={onVolver ? 'bienvenida-titulo' : 'bienvenida-titulo bienvenida-heroe'}
-        style={onVolver ? undefined : ({ '--foto': `url("${fotoVisible}")` } as CSSProperties)}
+        style={onVolver || !fotoVisible ? undefined : ({ '--foto': `url("${fotoVisible}")` } as CSSProperties)}
       >
         <h1>{tituloVisible}</h1>
         {modo && lapiz(TITULO, 'el título')}
@@ -389,6 +410,22 @@ function Bienvenida({
         />
       )}
 
+      {porMover?.mover && (
+        <MoverElemento
+          boton={texto(porMover.titulo)}
+          original={porMover.titulo}
+          donde={tituloVisible}
+          destinos={porMover.mover.destinos}
+          onMover={async (menu) => {
+            const o = porMover
+            await o.mover!.onMover(menu)
+            setPorMover(null)
+            setAcomodo((a) => a && a.filter((x) => x !== o.titulo))
+          }}
+          onCerrar={() => setPorMover(null)}
+        />
+      )}
+
       {porEliminar && (
         <Confirmacion
           titulo="Eliminar botón"
@@ -423,7 +460,7 @@ function Bienvenida({
       {editor && editandoFoto && (
         <EditarPortada
           titulo={tituloVisible}
-          actual={fotoVisible}
+          actual={fotoVisible ?? foto}
           original={foto}
           cambiada={rutaFoto !== null}
           // Se guarda como el icono del elemento FOTO; sin archivo (null) se vuelve a la original

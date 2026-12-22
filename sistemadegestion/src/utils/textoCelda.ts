@@ -42,6 +42,9 @@ function aHex(rgb: string) {
   return '#' + [m[1], m[2], m[3]].map((n) => Number(n).toString(16).padStart(2, '0')).join('')
 }
 
+// Comentario de la celda (data-comentario, p. ej. los de la Matriz de Riesgos): no es su texto; en Excel va como nota
+export const notaDe = (td: Element) => td.querySelector('[data-comentario]')?.getAttribute('data-comentario') || null
+
 // Para buscar sin importar mayúsculas ni acentos
 export const normalizar = (s: string) =>
   s

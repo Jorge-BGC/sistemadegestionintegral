@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { urlArchivo } from './archivos'
 
 // Documentos de un solo archivo (Política Integral; Misión, Visión y Valores; certificados): una imagen
 // o PDF en Storage + una fila que dice cuál es el vigente. Los editores trabajan sobre <tabla>
@@ -27,7 +28,6 @@ export type ArchivoDocumento = {
   url: string
 }
 
-const urlDe = (doc: Documento, ruta: string) => supabase.storage.from(doc.bucket).getPublicUrl(ruta).data.publicUrl
 
 async function leer(tabla: string, fila: Record<string, string | number>) {
   const { data, error } = await supabase.from(tabla).select('ruta, nombre, tipo, subido_por, subido').match(fila).maybeSingle()
@@ -38,7 +38,8 @@ async function leer(tabla: string, fila: Record<string, string | number>) {
 // El archivo vigente (borrador para el editor, publicado para el modo lectura); null si no hay
 export async function leerDocumento(doc: Documento, publicados: boolean): Promise<ArchivoDocumento | null> {
   const fila = await leer(publicados ? `${doc.tabla}_publicados` : doc.tabla, filaDe(doc))
-  return fila ? { ...fila, url: urlDe(doc, fila.ruta) } : null
+  // Enlace firmado (los buckets son privados desde 20261222040000)
+  return fila ? { ...fila, url: await urlArchivo(doc.bucket, fila.ruta) } : null
 }
 
 // Por qué no se acepta un archivo; null si está bien

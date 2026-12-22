@@ -70,6 +70,11 @@ const TEMAS: Tema[] = [
           <b>Borrar:</b> el bote de basura de la fila (pide confirmación). Un borrado se puede restaurar durante 30
           días (ver «Historial y restaurar»).
         </li>
+        <li>
+          <b>Comentarios:</b> al llenar, el botón <b>i</b> junto a un campo agrega un comentario (en las columnas que lo
+          permiten; se elige en <b>Editar estructura</b> con «Permitir comentario»). Se guarda con el registro y en la
+          tabla aparece como una «i» en esa celda; no cuenta para filtros ni Información Visual.
+        </li>
         <li>Recuerda publicar para que los visitantes vean los cambios.</li>
       </ul>
     ),
@@ -124,6 +129,10 @@ const TEMAS: Tema[] = [
         <li>
           El <b>reloj</b> de cada fila muestra todo lo que le ha pasado a ese registro: quién, cuándo y qué cambió
           (antes → después).
+        </li>
+        <li>
+          En un cambio hecho por una persona, <b>Volver al valor anterior</b> regresa solo ese dato a como estaba (pide
+          confirmación). Queda en el borrador: después, publica.
         </li>
         <li>
           <b>Historial</b>, arriba de la tabla, muestra los movimientos más recientes de toda la tabla. En la pestaña{' '}
@@ -184,8 +193,10 @@ const TEMAS: Tema[] = [
           <li>Llénalo y publica para que lo vean los visitantes.</li>
         </ol>
         <p>
-          En una tabla creada, <b>Editar estructura</b> cambia sus columnas, y <b>Importar desde Excel</b> carga
-          muchos registros a la vez: revisa la columna <b>Revisión</b> antes de agregarlos.
+          En una tabla creada, <b>Editar estructura</b> cambia sus columnas (también su tipo: una vista previa muestra
+          cómo quedará cada dato antes de guardar), y <b>Importar desde Excel</b> carga muchos registros a la vez: revisa
+          la columna <b>Revisión</b> antes de agregarlos. En las matrices, <b>Editar estructura</b> también cambia los
+          títulos de grupo.
         </p>
       </>
     ),
@@ -199,6 +210,9 @@ const TEMAS: Tema[] = [
         <li>El lápiz de cada botón cambia su nombre, su color y su icono.</li>
         <li>
           El ojo oculta un botón; el bote de basura elimina un botón creado (solo si está vacío).
+        </li>
+        <li>
+          La flecha de un botón creado lo <b>mueve a otro menú</b> con todo lo que tiene; se aplica de inmediato.
         </li>
         <li>En la portada también se cambia la foto, y en el pie, los correos de contacto.</li>
       </ul>

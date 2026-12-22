@@ -155,6 +155,29 @@
   overflow-wrap: anywhere;
 }
 
+/* "Volver al valor anterior" de cada campo de un cambio */
+.historial-volver {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--accent);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.historial-volver:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-suave);
+}
+
+.historial-volver:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
 .historial-restaurar {
   display: flex;
   flex-wrap: wrap;

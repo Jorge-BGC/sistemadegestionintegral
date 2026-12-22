@@ -25,13 +25,14 @@ import {
 } from './config/documentos'
 import { MATRICES_OPORTUNIDADES, type MatrizOportunidades } from './config/matricesOportunidades'
 import { MATRICES_RIESGOS, type MatrizRiesgos } from './config/matricesRiesgos'
-import { conColumnasPropias, encabezadosDe, moduloDeTabla } from './config/tablasPersonalizadas'
+import { conColumnasPropias, encabezadosDe, gruposDe, moduloDeTabla } from './config/tablasPersonalizadas'
 import { useDisposicion } from './hooks/useDisposicion'
 import type { Personalizacion } from './services/disposicion'
 import { usePublicacion } from './hooks/usePublicacion'
 import { useSesion } from './hooks/useSesion'
 import { useCreados } from './hooks/useCreados'
-import { crearElemento, documentoDe, eliminarElemento, menuDePagina } from './services/elementos'
+import { crearElemento, documentoDe, eliminarElemento, menuDePagina, moverElemento } from './services/elementos'
+import type { DestinoMover } from './components/MoverElemento/MoverElemento'
 import { cerrarSesion } from './services/sesion'
 import type { ClaveCriterios } from './types/criterios'
 import type { ElementoCreado, MatrizEditable, TipoElemento } from './types/tablas'
@@ -246,6 +247,28 @@ function App() {
       .map((m) => m.titulo)
       .join(' · ')
 
+  // ── "Mover a…" del Modo editor: todos los menús del sitio (originales y páginas creadas) menos el actual.
+  // Una página tampoco puede ir dentro de sí misma ni de una de sus páginas (lo vuelve a revisar la base)
+  function destinosMover(e: ElementoCreado, actual: string): DestinoMover[] {
+    const paginas = creados.elementos.filter((p) => p.tipo === 'menu').map((p) => menuDePagina(p.id))
+    const menus = ['inicio', 'riesgos', 'oportunidades_menu', 'ambiental', 'certificados', ...(Object.keys(NORMAS) as Norma[]).map(menuNorma), ...paginas]
+    const propia = e.tipo === 'menu' ? menuDePagina(e.id) : null
+    const dentroDePropia = (m: string) => {
+      for (let actualMenu: string | undefined = m, vueltas = 0; actualMenu && vueltas < 50; vueltas++) {
+        if (actualMenu === propia) return true
+        actualMenu = creados.elementos.find((p) => p.tipo === 'menu' && menuDePagina(p.id) === actualMenu)?.menu
+      }
+      return false
+    }
+    return menus
+      .filter((m) => m !== actual && !(propia && dentroDePropia(m)))
+      .map((m) => ({
+        menu: m,
+        nombre: m === 'inicio' ? 'Inicio (portada)' : rutaDe(m as Vista),
+        ocupados: [...fijos(m).map((b) => b.titulo), ...creados.elementos.filter((x) => x.menu === m).map((x) => x.nombre)],
+      }))
+  }
+
   // Un Modulo por tabla creada; se rehace solo si cambia la lista (useRegistros recarga si cambia el Modulo)
   const modulosTablas = useMemo(
     () =>
@@ -416,6 +439,16 @@ function App() {
             await creados.recargar()
             publicacion.revisar()
           },
+          mover: editable
+            ? {
+                destinos: destinosMover(e, clave),
+                onMover: async (destino: string) => {
+                  await moverElemento(e.id, destino)
+                  await Promise.all([creados.recargar(), disposicion.recargar()])
+                  publicacion.revisar()
+                },
+              }
+            : undefined,
         })),
       editor: editable
         ? {
@@ -514,6 +547,7 @@ function App() {
           tablas={creados.tablas}
           matriz={matriz}
           encabezados={encabezadosDe(MODULO_MATRIZ[matriz])}
+          grupos={gruposDe(MODULO_MATRIZ[matriz])}
           originales={creados.matrices.originales[matriz] ?? []}
           propias={creados.matrices.columnas[matriz] ?? []}
           onVolver={ir(MENU_MATRIZ[matriz])}

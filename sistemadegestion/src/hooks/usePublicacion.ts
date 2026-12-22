@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { hayCambiosSinPublicar, publicarCambios } from '../services/publicacion'
+import { limpiarArchivosSinUso } from '../services/archivos'
 
 // Estado del botón "Publicar cambios" de un editor con sesión iniciada
 export function usePublicacion(editor: string | null) {
@@ -33,6 +34,9 @@ export function usePublicacion(editor: string | null) {
     try {
       await publicarCambios()
       setPendiente(false)
+      // Ya publicados, los archivos que nadie usa (reemplazados o quitados) se borran del Storage. Si falla, no
+      // afecta la publicación: se intenta de nuevo la próxima vez
+      limpiarArchivosSinUso().catch((e: Error) => console.warn('Limpieza de archivos:', e.message))
     } catch (e) {
       setError(`No se pudo publicar: ${(e as Error).message}`)
     } finally {

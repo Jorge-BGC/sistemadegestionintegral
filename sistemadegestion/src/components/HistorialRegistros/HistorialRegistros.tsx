@@ -9,10 +9,11 @@ import {
   movimientos,
   restaurableHasta,
   restaurar,
+  volverValor,
 } from '../../services/historial'
 import type { AccionHistorial, Movimiento } from '../../services/historial'
 import type { OrigenHistorial } from '../../types/registros'
-import { fechaHora, OCULTOS, textoHistorial } from '../../utils/historial'
+import { cambiosVisibles, datosVisibles, etiquetaHistorial, fechaHora, textoHistorial } from '../../utils/historial'
 import { usuarioDe } from '../../utils/usuario'
 import './HistorialRegistros.css'
 
@@ -52,6 +53,8 @@ function HistorialRegistros({ origen, etiquetas = {}, nombre, registroId, onRest
   const [porRestaurar, setPorRestaurar] = useState<Movimiento | null>(null)
   const [restaurando, setRestaurando] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
+  // "Volver al valor anterior": un campo de un cambio hecho por una persona
+  const [porVolver, setPorVolver] = useState<{ m: Movimiento; campo: string; antes: unknown } | null>(null)
 
   useEffect(() => {
     let vigente = true
@@ -68,9 +71,7 @@ function HistorialRegistros({ origen, etiquetas = {}, nombre, registroId, onRest
     }
   }, [origen, registroId, vista, version])
 
-  const etiqueta = (k: string) => etiquetas[k] ?? k
-  const campos = (datos: Record<string, unknown>) =>
-    Object.entries(datos).filter(([k, v]) => !OCULTOS.has(k) && v !== null && v !== '')
+  const etiqueta = (k: string) => etiquetaHistorial(k, etiquetas)
 
   async function confirmarRestaurar() {
     const m = porRestaurar
@@ -89,6 +90,36 @@ function HistorialRegistros({ origen, etiquetas = {}, nombre, registroId, onRest
       setRestaurando(false)
     }
   }
+
+  async function confirmarVolver() {
+    const v = porVolver
+    if (!v) return
+    setPorVolver(null)
+    setRestaurando(true)
+    setError(null)
+    setAviso(null)
+    try {
+      const r = await volverValor(origen.tabla, v.m.registroId, v.campo, v.antes)
+      if (r === 'calculado') {
+        setAviso(
+          `«${etiqueta(v.campo)}» se calcula a partir de otros datos, así que no cambió: para regresarlo, vuelve a su valor anterior los datos de los que depende.`,
+        )
+      } else {
+        setAviso(
+          `«${etiqueta(v.campo)}» de ${nombre} N. ${v.m.registroId} volvió a su valor anterior. Los visitantes lo verán al publicar los cambios.`,
+        )
+        onRestaurado?.()
+      }
+      setVersion((x) => x + 1)
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setRestaurando(false)
+    }
+  }
+
+  // Solo cambios hechos por una persona (los del sistema son cálculos automáticos) y solo para quien puede editar
+  const volvible = (m: Movimiento) => m.accion === 'cambio' && m.usuario !== null && onRestaurado !== undefined
 
   const restaurable = (m: Movimiento) =>
     deTabla && m.accion === 'borrado' && !m.restaurado && restaurableHasta(m).getTime() > ahora
@@ -154,10 +185,7 @@ function HistorialRegistros({ origen, etiquetas = {}, nombre, registroId, onRest
 
                 {m.accion === 'cambio' ? (
                   <ul className="historial-cambios">
-                    {Object.entries(m.datos)
-                      .filter(([k]) => !OCULTOS.has(k))
-                      .map(([k, par]) => {
-                        const [antes, despues] = Array.isArray(par) ? par : [null, par]
+                    {cambiosVisibles(m.datos).map(([k, antes, despues]) => {
                         return (
                           <li key={k}>
                             <span className="historial-campo">{etiqueta(k)}:</span> {valor(antes)}
@@ -165,15 +193,26 @@ function HistorialRegistros({ origen, etiquetas = {}, nombre, registroId, onRest
                               {' → '}
                             </span>
                             {valor(despues)}
+                            {volvible(m) && (
+                              <button
+                                type="button"
+                                className="historial-volver"
+                                disabled={restaurando}
+                                onClick={() => setPorVolver({ m, campo: k, antes })}
+                                title={`Regresar «${etiqueta(k)}» a como estaba antes de este cambio`}
+                              >
+                                Volver al valor anterior
+                              </button>
+                            )}
                           </li>
                         )
-                      })}
+                    })}
                   </ul>
                 ) : (
                   <details className="historial-datos">
                     <summary>{m.accion === 'borrado' ? 'Ver cómo estaba' : 'Ver datos'}</summary>
                     <dl>
-                      {campos(m.datos).map(([k, v]) => (
+                      {datosVisibles(m.datos).map(([k, v]) => (
                         <div key={k}>
                           <dt>{etiqueta(k)}</dt>
                           <dd>{valor(v)}</dd>
@@ -202,6 +241,27 @@ function HistorialRegistros({ origen, etiquetas = {}, nombre, registroId, onRest
           </ol>
         )}
       </div>
+
+      {porVolver && (
+        <Confirmacion
+          titulo={`Volver al valor anterior`}
+          mensaje={
+            <>
+              <p>
+                <strong>{etiqueta(porVolver.campo)}</strong> de {nombre} N. {porVolver.m.registroId} vuelve a:{' '}
+                {valor(porVolver.antes)}
+              </p>
+              <p>
+                Solo cambia ese dato; lo demás del registro queda como está ahora. Queda en el borrador: los visitantes lo
+                verán al publicar. El cambio también queda en el historial.
+              </p>
+            </>
+          }
+          confirmar="Volver al valor anterior"
+          onConfirmar={confirmarVolver}
+          onCancelar={() => setPorVolver(null)}
+        />
+      )}
 
       {porRestaurar && (
         <Confirmacion

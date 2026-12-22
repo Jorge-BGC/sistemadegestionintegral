@@ -408,7 +408,7 @@
 
 .disenador-originales li {
   display: grid;
-  grid-template-columns: minmax(140px, 1fr) minmax(160px, 1.2fr) 110px;
+  grid-template-columns: minmax(140px, 1fr) minmax(160px, 1.2fr) 90px 120px;
   align-items: center;
   gap: 8px 12px;
   padding: 6px 10px;
@@ -437,4 +437,16 @@
   .disenador-originales li {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* Títulos de grupo de las matrices (debajo de sus columnas) */
+.disenador-subtitulo {
+  margin: 16px 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.disenador-originales.disenador-grupos li {
+  grid-template-columns: minmax(140px, 1fr) minmax(160px, 1.2fr);
 }

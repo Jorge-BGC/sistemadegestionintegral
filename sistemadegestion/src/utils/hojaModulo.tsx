@@ -1,10 +1,11 @@
 import type { Modulo, Registro } from '../types/registros'
-import { colorDe, textoDe } from './textoCelda'
+import { colorDe, notaDe, textoDe } from './textoCelda'
 import type { HojaXlsx } from './xlsx'
 
 // Hoja de Excel de una tabla completa sin abrirla en pantalla (para el respaldo): lee sus registros y catálogos y
 // dibuja sus celdas fuera de la vista, igual que en la tabla, para tomar el mismo texto y color que "Exportar a
-// Excel". publicados: false = el borrador (lo que ve el editor).
+// Excel". Los comentarios de una celda (data-comentario, p. ej. los de la Matriz de Riesgos) van como nota de Excel.
+// publicados: false = el borrador (lo que ve el editor).
 export async function hojaDeModulo<R extends Registro, I, B, C>(
   modulo: Modulo<R, I, B, C>,
   nombre: string,
@@ -44,7 +45,11 @@ export async function hojaDeModulo<R extends Registro, I, B, C>(
   document.body.append(caja)
   try {
     const filas = [...caja.querySelectorAll('tbody tr')].map((tr) =>
-      [...(tr as HTMLTableRowElement).cells].map((td) => ({ texto: textoDe(td), fondo: colorDe(td) })),
+      [...(tr as HTMLTableRowElement).cells].map((td) => ({
+        texto: textoDe(td),
+        fondo: colorDe(td),
+        nota: notaDe(td),
+      })),
     )
     const conGrupos = modulo.grupos.some((g) => g.titulo)
     return {

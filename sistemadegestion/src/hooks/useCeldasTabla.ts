@@ -1,9 +1,16 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { colorDe, textoDe } from '../utils/textoCelda'
+import { colorDe, notaDe, textoDe } from '../utils/textoCelda'
 
-// Lo que se ve en cada celda de una fila: texto (buscar, ordenar, exportar), valor para filtrar y color
+// Lo que se ve en cada celda de una fila: texto (buscar, ordenar, exportar), valor para filtrar y color; y su comentario
+// (solo para Exportar a Excel, como nota de la celda: no cuenta para buscar ni filtrar)
 // niveles: la celda muestra un nivel con color (siempre se puede filtrar por ella)
-export type CeldasFila = { textos: string[]; filtros: string[]; colores: (string | null)[]; niveles: boolean[] }
+export type CeldasFila = {
+  textos: string[]
+  filtros: string[]
+  colores: (string | null)[]
+  niveles: boolean[]
+  notas: (string | null)[]
+}
 
 // Valor para filtrar: en una celda de nivel, solo el nombre del nivel ("Extremo", no "1 Extremo: Es necesario…"),
 // para que todos los del mismo nivel queden juntos; en un valor automático, sin el detalle de debajo
@@ -38,6 +45,7 @@ export function useCeldasTabla(columnas: number) {
         filtros: tds.map(filtroDe),
         colores: tds.map(colorDe),
         niveles: tds.map((td) => td.querySelector('.nivel') !== null),
+        notas: tds.map(notaDe),
       })
     }
     const firma = JSON.stringify([...nuevas])

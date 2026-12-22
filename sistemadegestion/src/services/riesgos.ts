@@ -1,5 +1,6 @@
 import { escala, matriz, nombres, rangos } from './catalogos'
 import { tablaRegistros } from './registros'
+import { CAMPO_COMENTARIOS } from '../utils/comentarios'
 import { supabase } from './supabase'
 import type {
   CatalogosRiesgos,
@@ -13,8 +14,10 @@ import type {
 const COLUMNAS =
   'id, proceso, fecha_incorporacion, tipo_riesgo, fuente_actividad, evento_riesgo, causa, consecuencia_impacto, controles, severidad, probabilidad, folio, efectividad, fecha_ocurrencia, acciones_cerradas'
 
+
 // Riesgos de un solo proceso
-export const tablaRiesgos = (proceso: string) => tablaRegistros<Riesgo, RiesgoInput>('riesgos', COLUMNAS, { proceso })
+export const tablaRiesgos = (proceso: string) =>
+  tablaRegistros<Riesgo, RiesgoInput>('riesgos', COLUMNAS, { proceso }, [CAMPO_COMENTARIOS])
 
 // Todos los riesgos (de todos los procesos) para la Información Visual
 export async function listarTodosRiesgos(publicados: boolean): Promise<Riesgo[]> {

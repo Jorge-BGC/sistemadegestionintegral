@@ -31,6 +31,14 @@ export async function crearElemento(menu: string, nombre: string, tipo: 'menu' |
   return Number(data)
 }
 
+// Pasa un botón creado a otro menú (migración 20261222010000): la base valida el destino, el nombre y que una página
+// no quede dentro de sí misma, y lleva con él su nombre, color, icono y si está oculto
+export async function moverElemento(id: number, menu: string) {
+  const { error } = await supabase.rpc('mover_elemento', { p_id: id, p_menu: menu })
+  if (error?.code === 'PGRST202') throw new Error('la base todavía no permite mover botones (falta su migración)')
+  if (error) throw new Error(error.message)
+}
+
 export async function eliminarElemento(id: number) {
   const { error } = await supabase.rpc('eliminar_elemento', { p_id: id })
   if (error) throw new Error(error.message)

@@ -21,6 +21,7 @@ export const opcionNueva = (nombre = ''): OpcionBorrador => ({
 export const columnaNueva = (): ColumnaBorrador => ({
   clave: `col${++siguiente}`,
   id: null,
+  tipoGuardado: null,
   nombre: '',
   tipo: 'texto',
   obligatoria: false,
@@ -28,6 +29,7 @@ export const columnaNueva = (): ColumnaBorrador => ({
   archivada: false,
   relacion: '',
   calculo: null,
+  comentario: false,
 })
 
 // Columnas guardadas → editables
@@ -35,6 +37,7 @@ export const columnasDe = (columnas: ColumnaPersonalizada[]): ColumnaBorrador[] 
   columnas.map((c) => ({
     clave: `g${c.id}`,
     id: c.id,
+    tipoGuardado: c.tipo,
     nombre: c.nombre,
     tipo: c.tipo,
     obligatoria: c.obligatoria,
@@ -46,6 +49,7 @@ export const columnasDe = (columnas: ColumnaPersonalizada[]): ColumnaBorrador[] 
     })),
     archivada: c.archivada,
     relacion: c.relacion ?? '',
+    comentario: c.comentario,
     // Las referencias guardadas ("c12") pasan a la clave de la columna en el diseñador ("g12")
     calculo: c.calculo ? calculoConClaves(c.calculo, (campo) => `g${campo.slice(1)}`) : null,
   }))

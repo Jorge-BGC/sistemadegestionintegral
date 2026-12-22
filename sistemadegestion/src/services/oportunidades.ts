@@ -1,6 +1,7 @@
 import { aspectosDelArea, riesgosDelArea } from './aspectos'
 import { escala, matriz, nombres, rangos } from './catalogos'
 import { tablaRegistros } from './registros'
+import { CAMPO_COMENTARIOS } from '../utils/comentarios'
 import { supabase } from './supabase'
 import type {
   CatalogosOportunidades,
@@ -14,7 +15,7 @@ const COLUMNAS =
 
 // Oportunidades de un solo proceso (el nombre del proceso en la matriz de riesgos: "TI", "MASH", …)
 export const tablaOportunidades = (proceso: string) =>
-  tablaRegistros<Oportunidad, OportunidadInput>('oportunidades', COLUMNAS, { proceso })
+  tablaRegistros<Oportunidad, OportunidadInput>('oportunidades', COLUMNAS, { proceso }, [CAMPO_COMENTARIOS])
 
 // Todas las oportunidades (de todos los procesos) para la Información Visual
 export async function listarTodasOportunidades(publicados: boolean): Promise<Oportunidad[]> {

@@ -25,6 +25,7 @@ const iconos = {
   subir: <path d="M12 15V4M7 9l5-5 5 5M5 20h14" />,
   // Elegir columnas: tres columnas
   columnas: <path d="M4 5h16v14H4zM9.5 5v14M14.5 5v14" />,
+  mover: <path d="M4 12h13M13 7l5 5-5 5M4 5v14" />,
   imprimir: <path d="M7 9V4h10v5M7 17H5a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2M7 14h10v6H7z" />,
   // Orden de una columna: sin ordenar, de menor a mayor y de mayor a menor
   ordenar: <path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4" />,

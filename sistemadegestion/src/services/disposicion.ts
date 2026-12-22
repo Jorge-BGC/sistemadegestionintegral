@@ -16,11 +16,10 @@ export type Personalizacion = {
   icono: string | null // ruta en el bucket iconos-menus; null = sin icono
 }
 
-const BUCKET_ICONOS = 'iconos-menus'
+export const BUCKET_ICONOS = 'iconos-menus'
 export const TIPOS_ICONO = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/svg+xml']
 export const TAMANO_ICONO = 1024 * 1024 // 1 MB, igual que el bucket
 
-export const urlIcono = (ruta: string) => supabase.storage.from(BUCKET_ICONOS).getPublicUrl(ruta).data.publicUrl
 
 // Por qué no se acepta un icono; null si está bien
 export function problemaIcono(archivo: File) {

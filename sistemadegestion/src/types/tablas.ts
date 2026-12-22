@@ -40,6 +40,8 @@ export type ColumnaPersonalizada = {
   relacion: string | null
   // Solo tipo "calculada": qué calcula (con referencias "c<id>")
   calculo: Calculo | null
+  // "Permitir comentario": botón "i" para comentar el dato (migración 20261222020000)
+  comentario: boolean
 }
 
 export type TablaPersonalizada = {
@@ -69,6 +71,8 @@ export type ColumnaBorrador = {
   clave: string
   // Columna ya guardada (al editar la estructura); null si es nueva
   id: number | null
+  // Tipo con que está guardada (null si es nueva): si tipo es otro, al guardar se convierten sus datos
+  tipoGuardado: TipoColumna | null
   nombre: string
   tipo: TipoColumna
   obligatoria: boolean
@@ -79,6 +83,7 @@ export type ColumnaBorrador = {
   relacion: string
   // Tipo "calculada": qué calcula (referencias con la clave de la columna en el diseñador)
   calculo: Calculo | null
+  comentario: boolean
 }
 
 export type DisenoTabla = {
@@ -111,7 +116,8 @@ export type ElementoCreado = {
 export type MatrizEditable = 'riesgos' | 'oportunidades' | 'aspectos_ambientales'
 
 // Cambio sobre una columna original: encabezado nuevo (null = el original) y si está oculta
-export type ColumnaOriginal = { clave: string; titulo: string | null; oculta: boolean }
+// y si permite comentario (sin la migración 20261222020000, comentario no viene)
+export type ColumnaOriginal = { clave: string; titulo: string | null; oculta: boolean; comentario?: boolean }
 
 export type EstructuraMatrices = {
   // Columnas propias de cada matriz
@@ -121,4 +127,4 @@ export type EstructuraMatrices = {
 }
 
 // Al editar: una columna original (el encabezado como texto; '' = el original)
-export type OriginalBorrador = { clave: string; titulo: string; oculta: boolean; ocultable: boolean }
+export type OriginalBorrador = { clave: string; titulo: string; oculta: boolean; ocultable: boolean; comentario: boolean }

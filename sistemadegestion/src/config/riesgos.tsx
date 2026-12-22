@@ -36,6 +36,10 @@ const ETIQUETAS: Record<string, string> = {
   efectividad: 'Efectividad en el Periodo',
   fecha_ocurrencia: 'Fecha de ocurrencia',
   acciones_cerradas: 'Acciones cerradas',
+  // Comentarios de la primera versión (migración 20261222000000, ya pasados a "comentarios"): para su historial
+  comentario_evento: 'Comentario de Evento / Riesgo',
+  comentario_causa: 'Comentario de Causa',
+  comentario_consecuencia: 'Comentario de Consecuencia / Impacto',
 }
 
 // P automática (migraciones 20261126000000, 20261127010000 y 20261202010000): con ocurrencias, el nivel más

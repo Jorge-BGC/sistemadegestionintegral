@@ -1,7 +1,9 @@
 // Archivo de Excel (.xlsx), con una o varias hojas, sin bibliotecas: título, encabezados agrupados, filas con el color de
-// cada celda, bordes, filtros en los títulos y títulos y primera columna fijos. Un .xlsx es un .zip de XML.
+// cada celda, bordes, filtros en los títulos, títulos y primera columna fijos y notas en las celdas (el triángulo rojo
+// de Excel). Un .xlsx es un .zip de XML.
 
-export type CeldaXlsx = { texto: string; fondo?: string | null }
+// nota: comentario de la celda (p. ej. los de la Matriz de Riesgos); en Excel se ve al pasar el puntero
+export type CeldaXlsx = { texto: string; fondo?: string | null; nota?: string | null }
 
 export type HojaXlsx = {
   nombre: string
@@ -91,10 +93,37 @@ function valorDe(texto: string): { numero: number; fecha: boolean } | null {
   return valida ? { numero: (ms - Date.UTC(1899, 11, 30)) / 86400000, fecha: true } : null
 }
 
+// Notas de una hoja: el XML de los comentarios y el dibujo (VML) con que Excel muestra cada uno. idHoja: número de
+// la hoja (desde 1), para que los ids de los dibujos no se repitan entre hojas
+type Nota = { fila: number; col: number; texto: string }
+
+function notasXml(notas: Nota[], idHoja: number) {
+  const comentarios = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<comments xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><authors><author>Sistema de Gestión Integral</author></authors><commentList>${notas
+    .map(
+      (n) =>
+        `<comment ref="${letra(n.col)}${n.fila}" authorId="0"><text><r><rPr><sz val="9"/><rFont val="Segoe UI"/></rPr><t xml:space="preserve">${escapar(n.texto)}</t></r></text></comment>`,
+    )
+    .join('')}</commentList></comments>`
+  // Recuadro amarillo a la derecha de la celda, oculto hasta pasar el puntero (alto según el largo del texto)
+  const dibujo = `<xml xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">
+<o:shapelayout v:ext="edit"><o:idmap v:ext="edit" data="${idHoja}"/></o:shapelayout>
+<v:shapetype id="_x0000_t202" coordsize="21600,21600" o:spt="202" path="m,l,21600r21600,l21600,xe"><v:stroke joinstyle="miter"/><v:path gradientshapeok="t" o:connecttype="rect"/></v:shapetype>
+${notas
+    .map((n, i) => {
+      const alto = Math.min(12, 3 + Math.ceil(n.texto.length / 45))
+      return `<v:shape id="_x0000_s${idHoja * 1024 + i + 1}" type="#_x0000_t202" style="position:absolute;margin-left:80pt;margin-top:2pt;width:200pt;height:${alto * 12}pt;z-index:${i + 1};visibility:hidden" fillcolor="#ffffe1" o:insetmode="auto"><v:fill color2="#ffffe1"/><v:shadow on="t" color="black" obscured="t"/><v:path o:connecttype="none"/><v:textbox style="mso-direction-alt:auto"><div style="text-align:left"></div></v:textbox><x:ClientData ObjectType="Note"><x:MoveWithCells/><x:SizeWithCells/><x:Anchor>${n.col + 1}, 15, ${n.fila - 1}, 2, ${n.col + 4}, 15, ${n.fila - 1 + alto}, 2</x:Anchor><x:AutoFill>False</x:AutoFill><x:Row>${n.fila - 1}</x:Row><x:Column>${n.col}</x:Column></x:ClientData></v:shape>`
+    })
+    .join('\n')}
+</xml>`
+  return { comentarios, dibujo }
+}
+
 function hojaXml(h: HojaXlsx, e: ReturnType<typeof estilos>) {
   const n = h.columnas.length
   const filas: string[] = []
   const unir: string[] = []
+  const notas: Nota[] = []
   let fila = 0
   // Texto (títulos): siempre como texto
   const celda = (col: number, texto: string, estilo: number) => {
@@ -128,6 +157,9 @@ function hojaXml(h: HojaXlsx, e: ReturnType<typeof estilos>) {
   agregar(h.columnas.map((t, i) => celda(i, t, e.de(1, '#FAF9F8', 1, true))))
   for (const f of h.filas) {
     fila++
+    f.forEach((c, col) => {
+      if (c.nota?.trim()) notas.push({ fila, col, texto: c.nota.trim() })
+    })
     agregar(
       f.map((c, i) => {
         const v = valorDe(c.texto)
@@ -146,6 +178,7 @@ function hojaXml(h: HojaXlsx, e: ReturnType<typeof estilos>) {
   const rango = `A${filaTitulos}:${letra(n - 1)}${ultima}`
   return {
     rango,
+    notas,
     xml: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
 <sheetViews><sheetView workbookViewId="0"><pane xSplit="1" ySplit="${filaTitulos}" topLeftCell="B${filaTitulos + 1}" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>
@@ -154,6 +187,7 @@ function hojaXml(h: HojaXlsx, e: ReturnType<typeof estilos>) {
 <autoFilter ref="${rango}"/>
 ${unir.length ? `<mergeCells count="${unir.length}">${unir.map((u) => `<mergeCell ref="${u}"/>`).join('')}</mergeCells>` : ''}
 <pageSetup orientation="landscape"/>
+${notas.length ? '<legacyDrawing r:id="rId2"/>' : ''}
 </worksheet>`,
   }
 }
@@ -178,15 +212,22 @@ export function crearLibro(hojas: HojaXlsx[]): Blob {
   const e = estilos()
   const nombres = nombresHojas(hojas.map((h) => h.nombre))
   const listas = hojas.map((h, i) => ({ nombre: nombres[i], ...hojaXml(h, e) }))
+  // Hojas con notas: sus comentarios, su dibujo y la relación de la hoja con ambos
+  const conNotas = listas.flatMap((h, i) => (h.notas.length ? [{ i: i + 1, ...notasXml(h.notas, i + 1) }] : []))
   const absoluto = (rango: string) => rango.replace(/([A-Z]+)(\d+)/g, '$$$1$$$2')
   const archivos: [string, string][] = [
     [
       '[Content_Types].xml',
       `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${listas
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="vml" ContentType="application/vnd.openxmlformats-officedocument.vmlDrawing"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${listas
         .map(
           (_, i) =>
             `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`,
+        )
+        .join('')}${conNotas
+        .map(
+          (h) =>
+            `<Override PartName="/xl/comments${h.i}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.comments+xml"/>`,
         )
         .join('')}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`,
     ],
@@ -218,6 +259,15 @@ export function crearLibro(hojas: HojaXlsx[]): Blob {
         .join('')}<Relationship Id="rId${listas.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
     ],
     ...listas.map((h, i): [string, string] => [`xl/worksheets/sheet${i + 1}.xml`, h.xml]),
+    ...conNotas.flatMap((h): [string, string][] => [
+      [
+        `xl/worksheets/_rels/sheet${h.i}.xml.rels`,
+        `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments" Target="../comments${h.i}.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/vmlDrawing" Target="../drawings/vmlDrawing${h.i}.vml"/></Relationships>`,
+      ],
+      [`xl/comments${h.i}.xml`, h.comentarios],
+      [`xl/drawings/vmlDrawing${h.i}.vml`, h.dibujo],
+    ]),
     // Los estilos al final: las hojas los fueron registrando
     ['xl/styles.xml', e.xml()],
   ]

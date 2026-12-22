@@ -217,7 +217,7 @@ function TablaRegistros<R extends Registro, B, C>({
         .map((r) => {
           const c = celdas.get(r.id)
           return columnas.flatMap((_, i) =>
-            oculta(i) ? [] : [{ texto: c?.textos[i] ?? '', fondo: c?.colores[i] ?? null }],
+            oculta(i) ? [] : [{ texto: c?.textos[i] ?? '', fondo: c?.colores[i] ?? null, nota: c?.notas[i] ?? null }],
           )
         })
       const hoy = new Date()

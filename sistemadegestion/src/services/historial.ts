@@ -1,5 +1,6 @@
 import { supabase } from './supabase'
 import type { OrigenHistorial } from '../types/registros'
+import { PREFIJO_COMENTARIO } from '../utils/historial'
 
 // Historial de cambios de los registros (migración 20261207000000). Lo escribe la base con un disparador;
 // aquí solo se lee (editores) y se restauran borrados (30 días).
@@ -72,6 +73,39 @@ export const restaurableHasta = (m: Movimiento) =>
 export async function restaurar(movimiento: number) {
   const { error } = await supabase.rpc('restaurar_registro', { p_movimiento: movimiento })
   if (error) throw new Error(error.message)
+}
+
+// "Volver al valor anterior" de un cambio: un solo campo del registro vuelve a como estaba (queda en el borrador).
+// Los campos que la base calcula sola (ocurrencia, nivel, columnas calculadas…) se vuelven a calcular al guardar:
+// en ese caso no cambia nada y devuelve 'calculado'.
+export async function volverValor(tabla: string, registroId: number, campo: string, valor: unknown) {
+  if (campo.startsWith(PREFIJO_COMENTARIO)) return volverComentario(tabla, registroId, campo.slice(PREFIJO_COMENTARIO.length), valor)
+  const { data, error } = await supabase
+    .from(tabla)
+    .update({ [campo]: valor })
+    .eq('id', registroId)
+    .select(campo)
+  if (error) throw new Error(error.message)
+  const filas = (data ?? []) as unknown as Record<string, unknown>[]
+  if (!filas.length) throw new Error('El registro ya no existe (se borró). Si todavía se puede, restáuralo primero desde «Borrados».')
+  return JSON.stringify(filas[0][campo] ?? null) === JSON.stringify(valor ?? null) ? 'ok' : 'calculado'
+}
+
+// Un comentario (botón "i") vuelve a como estaba; los demás comentarios del registro quedan como están ahora
+async function volverComentario(tabla: string, registroId: number, columna: string, valor: unknown) {
+  const { data, error } = await supabase.from(tabla).select('comentarios').eq('id', registroId).maybeSingle()
+  if (error) throw new Error(error.message)
+  if (!data) throw new Error('El registro ya no existe (se borró). Si todavía se puede, restáuralo primero desde «Borrados».')
+  const actuales = (data as { comentarios: Record<string, string> | null }).comentarios
+  const nuevos: Record<string, string> = { ...(actuales ?? {}) }
+  if (typeof valor === 'string' && valor.trim()) nuevos[columna] = valor
+  else delete nuevos[columna]
+  const { error: e } = await supabase
+    .from(tabla)
+    .update({ comentarios: Object.keys(nuevos).length ? nuevos : null })
+    .eq('id', registroId)
+  if (e) throw new Error(e.message)
+  return 'ok' as const
 }
 
 // ── Actividad reciente: los movimientos de todas las tablas juntas (solo editores)

@@ -1,0 +1,4 @@
+/* Imagen guardada en Storage: el tamaño lo pone quien la usa (p. ej. .bienvenida-icono) */
+.imagen-guardada {
+  display: inline-block;
+}

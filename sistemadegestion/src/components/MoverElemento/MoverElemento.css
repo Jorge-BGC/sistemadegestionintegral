@@ -1,0 +1,87 @@
+.mover-elemento {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.mover-elemento-texto {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.mover-elemento-texto b {
+  color: var(--text-h);
+}
+
+.mover-elemento label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.mover-elemento select {
+  height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text-h);
+  font: inherit;
+  font-weight: 400;
+}
+
+.mover-elemento select:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.mover-elemento-error {
+  margin: 0;
+  font-size: 13px;
+  color: var(--estado-mal);
+}
+
+.mover-elemento footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.mover-elemento-cancelar,
+.mover-elemento-mover {
+  padding: 8px 18px;
+  border-radius: 4px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mover-elemento-cancelar {
+  border: 1px solid var(--border-strong);
+  background: transparent;
+  color: var(--text-h);
+}
+
+.mover-elemento-cancelar:hover:not(:disabled) {
+  background: var(--group-bg);
+}
+
+.mover-elemento-mover {
+  border: none;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.mover-elemento-mover:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.mover-elemento-mover:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

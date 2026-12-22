@@ -22,6 +22,7 @@ const conDefectos = (c: ColumnaPersonalizada): ColumnaPersonalizada => ({
   archivada: c.archivada ?? false,
   relacion: c.relacion ?? null,
   calculo: c.calculo ?? null,
+  comentario: c.comentario ?? false,
 })
 
 export async function listarTablas(): Promise<TablaPersonalizada[]> {
@@ -66,6 +67,7 @@ const datosDe = (d: DisenoTabla) => ({
     tipo: c.tipo,
     obligatoria: c.obligatoria,
     archivada: c.archivada,
+    comentario: c.comentario,
     ...(c.tipo === 'opciones' ? opcionesAEnviar(c.opciones) : {}),
     ...(c.tipo === 'relacion' ? { relacion: c.relacion } : {}),
     ...(c.tipo === 'calculada' ? { calculo: c.calculo } : {}),
@@ -83,7 +85,8 @@ export async function crearTabla(d: DisenoTabla, menu: string): Promise<number> 
 export async function leerEstructuraMatrices(): Promise<EstructuraMatrices> {
   const [cols, orig] = await Promise.all([
     supabase.from('columnas_personalizadas').select('*').not('matriz', 'is', null).order('orden'),
-    supabase.from('columnas_matriz').select('matriz, clave, titulo, oculta'),
+    // Todas sus columnas: sin la migración 20261222020000 no está "comentario"
+    supabase.from('columnas_matriz').select('*'),
   ])
   const estructura: EstructuraMatrices = { columnas: {}, originales: {} }
   for (const c of cols.data ?? []) {
@@ -103,8 +106,8 @@ export async function modificarColumnasMatriz(matriz: MatrizEditable, originales
     p_matriz: matriz,
     p: {
       originales: originales
-        .filter((o) => o.titulo.trim() || o.oculta)
-        .map((o) => ({ clave: o.clave, titulo: o.titulo.trim() || null, oculta: o.oculta })),
+        .filter((o) => o.titulo.trim() || o.oculta || o.comentario)
+        .map((o) => ({ clave: o.clave, titulo: o.titulo.trim() || null, oculta: o.oculta, comentario: o.comentario })),
       columnas: datosDe(d).columnas,
     },
   })
@@ -133,4 +136,17 @@ export async function esperarTabla(id: number | string) {
 export async function eliminarTabla(id: number) {
   const { error } = await supabase.rpc('eliminar_tabla_personalizada', { p_tabla: id })
   if (error) throw new Error(error.message)
+}
+
+// Los valores de una columna en el borrador y en lo publicado (para la vista previa de cambiar su tipo).
+// tabla: 'tp_<id>' o el nombre de la matriz; campo: 'c<id>'
+export async function valoresColumna(tabla: string, campo: string): Promise<unknown[]> {
+  const [borrador, publicado] = await Promise.all([
+    supabase.from(tabla).select(campo),
+    supabase.from(`${tabla}_publicados`).select(campo),
+  ])
+  const error = borrador.error ?? publicado.error
+  if (error) throw new Error(`Valores de la columna: ${error.message}`)
+  const filas = [...(borrador.data ?? []), ...(publicado.data ?? [])] as unknown as Record<string, unknown>[]
+  return filas.map((f) => f[campo])
 }

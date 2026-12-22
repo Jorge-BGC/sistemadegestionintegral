@@ -9,7 +9,7 @@ import {
   type AccionHistorial,
   type MovimientoTabla,
 } from '../../services/historial'
-import { OCULTOS, textoHistorial } from '../../utils/historial'
+import { cambiosVisibles, etiquetaHistorial, textoHistorial } from '../../utils/historial'
 import { usuarioDe } from '../../utils/usuario'
 import './ActividadReciente.css'
 
@@ -232,9 +232,8 @@ function ActividadReciente({ destinos, onVolver }: Props) {
             <h2>{d.nombre}</h2>
             <ol>
               {d.movimientos.map(({ m, d: destino }) => {
-                const cambios =
-                  m.accion === 'cambio' ? Object.entries(m.datos).filter(([k]) => !OCULTOS.has(k)) : []
-                const etiqueta = (k: string) => destino?.etiquetas[k] ?? k
+                const cambios = m.accion === 'cambio' ? cambiosVisibles(m.datos) : []
+                const etiqueta = (k: string) => etiquetaHistorial(k, destino?.etiquetas ?? {})
                 return (
                   <li key={m.id} className={`actividad-movimiento ${m.accion}`}>
                     <time dateTime={m.fecha}>{hora(m.fecha)}</time>
@@ -251,8 +250,7 @@ function ActividadReciente({ destinos, onVolver }: Props) {
                       </header>
                       {cambios.length > 0 && (
                         <ul className="actividad-cambios">
-                          {cambios.slice(0, CAMBIOS_VISIBLES).map(([k, par]) => {
-                            const [antes, despues] = Array.isArray(par) ? par : [null, par]
+                          {cambios.slice(0, CAMBIOS_VISIBLES).map(([k, antes, despues]) => {
                             return (
                               <li key={k}>
                                 <span className="actividad-campo">{etiqueta(k)}:</span> {valorHistorial(antes)}

@@ -1,6 +1,7 @@
 import { escala, matriz, nombres, nombresConTipo, rangos } from './catalogos'
 import { parametrosOIniciales } from './criterios'
 import { tablaRegistros } from './registros'
+import { CAMPO_COMENTARIOS } from '../utils/comentarios'
 import { supabase } from './supabase'
 import type {
   ActividadCatalogo,
@@ -31,7 +32,7 @@ export type AreaAspectos = {
 
 // Aspectos de una sola área
 export const tablaAspectos = (area: AreaAspectos) =>
-  tablaRegistros<AspectoAmbiental, AspectoAmbientalInput>('aspectos_ambientales', COLUMNAS, { area: area.clave })
+  tablaRegistros<AspectoAmbiental, AspectoAmbientalInput>('aspectos_ambientales', COLUMNAS, { area: area.clave }, [CAMPO_COMENTARIOS])
 
 async function actividades(tabla: string): Promise<ActividadCatalogo[]> {
   const { data, error } = await supabase.from(tabla).select('principal, sub').order('principal').order('sub')

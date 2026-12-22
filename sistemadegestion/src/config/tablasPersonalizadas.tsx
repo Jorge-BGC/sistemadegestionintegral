@@ -11,6 +11,8 @@ import { tablaRegistros } from '../services/registros'
 import { supabase } from '../services/supabase'
 import { tablaFisica } from '../services/tablas'
 import { calcularFila } from '../utils/calculos'
+import { CAMPO_COMENTARIOS, comentariosABorrador, comentariosADatos, conComentario } from '../utils/comentarios'
+import type { Comentarios } from '../utils/comentarios'
 import type { Conteos, ValorCalculado } from '../utils/calculos'
 import { formatoFecha } from '../utils/fecha'
 import type { CampoImportable, Columna, ContextoFila, Grupo, Modulo, Registro } from '../types/registros'
@@ -29,7 +31,7 @@ import type {
 // relaciones). Las columnas archivadas no se muestran.
 
 type Borrador = Record<string, string>
-type Datos = Record<string, string | number | boolean | null>
+type Datos = Record<string, string | number | boolean | Comentarios | null>
 // relaciones: opciones de cada columna de relación (por su campo "c<id>"), los registros de la tabla a la que
 // apunta. conteos: para cada calculada de conteo, cuántos registros de la otra tabla apuntan a cada uno.
 type Catalogos = { relaciones: Record<string, OpcionSelect[]>; conteos: Conteos }
@@ -350,6 +352,11 @@ function columnaDe<R, B, C>(
   }
 }
 
+// Con "Permitir comentario": el botón "i" en la celda y junto al campo (por su campo "c<id>")
+function conSuComentario<R, B, C>(col: ReturnType<typeof columnaDe<R, B, C>>, c: ColumnaPersonalizada) {
+  return c.comentario ? conComentario<R, B, C>(col, campo(c), c.nombre) : col
+}
+
 // todas: las tablas creadas (para nombrar los registros de las relaciones con otra tabla creada)
 // panel: lo que va arriba de la tabla (descripción y acciones de la tabla)
 export function moduloDeTabla(
@@ -359,8 +366,11 @@ export function moduloDeTabla(
 ): Modulo<RegistroLibre, Datos, Borrador, Catalogos> {
   const columnas = visibles(t)
   const datos = capturables(columnas)
-  const registros = tablaRegistros<RegistroLibre, Datos>(tablaFisica(t.id), ['id', ...datos.map(campo)].join(', '))
-  const vacio = () => Object.fromEntries(datos.map((c) => [campo(c), '']))
+  // Los comentarios (botón "i"), si la base ya tiene su columna (migración 20261222020000)
+  const registros = tablaRegistros<RegistroLibre, Datos>(tablaFisica(t.id), ['id', ...datos.map(campo)].join(', '), {}, [
+    CAMPO_COMENTARIOS,
+  ])
+  const vacio = () => ({ ...Object.fromEntries(datos.map((c) => [campo(c), ''])), [CAMPO_COMENTARIOS]: '' })
 
   return {
     nombre: t.nombreRegistro,
@@ -370,7 +380,9 @@ export function moduloDeTabla(
         titulo: '',
         columnas: [
           { titulo: 'N.', className: 'centro col-n', ver: (r) => r.id, editar: () => <SinValor /> },
-          ...columnas.map((c) => columnaDe<RegistroLibre, Borrador, Catalogos>(c, t.columnas, (cat) => cat)),
+          ...columnas.map((c) =>
+            conSuComentario(columnaDe<RegistroLibre, Borrador, Catalogos>(c, t.columnas, (cat) => cat), c),
+          ),
         ],
       },
     ],
@@ -385,8 +397,14 @@ export function moduloDeTabla(
     actualizar: registros.actualizar,
     borrar: registros.borrar,
     vacio,
-    aBorrador: (r) => Object.fromEntries(datos.map((c) => [campo(c), aTexto(c, r[campo(c)])])),
-    aDatos: (b) => Object.fromEntries(datos.map((c) => [campo(c), aValor(c, b[campo(c)] ?? '')])),
+    aBorrador: (r) => ({
+      ...Object.fromEntries(datos.map((c) => [campo(c), aTexto(c, r[campo(c)])])),
+      [CAMPO_COMENTARIOS]: comentariosABorrador(r[CAMPO_COMENTARIOS]),
+    }),
+    aDatos: (b) => ({
+      ...Object.fromEntries(datos.map((c) => [campo(c), aValor(c, b[campo(c)] ?? '')])),
+      [CAMPO_COMENTARIOS]: comentariosADatos(b[CAMPO_COMENTARIOS]),
+    }),
     faltantes: (b) =>
       datos.flatMap((c) => {
         const texto = (b[campo(c)] ?? '').trim()
@@ -417,6 +435,18 @@ export const MATRICES_EDITABLES: Record<MatrizEditable, { nombre: string; oculta
   },
 }
 
+// Títulos de grupo de las matrices ("Identificación de riesgos"…): se renombran en "Editar estructura" y se guardan
+// en columnas_matriz con la clave "grupo:<título original>" (sin migración: es un encabezado más)
+export const PREFIJO_GRUPO = 'grupo:'
+// Título del grupo de las columnas propias
+export const GRUPO_PROPIAS = 'Información adicional'
+
+// Títulos de grupo originales de un módulo (en orden), más el de las columnas propias si la matriz usa grupos
+export const gruposDe = (m: { grupos: { titulo: string }[] }) => {
+  const titulos = m.grupos.map((g) => g.titulo).filter(Boolean)
+  return titulos.length ? [...titulos, GRUPO_PROPIAS] : []
+}
+
 // Encabezados originales de un módulo (en orden), para "Editar estructura"
 export const encabezadosDe = (m: { grupos: { columnas: { titulo: string }[] }[] }) =>
   m.grupos.flatMap((g) => g.columnas.map((c) => c.titulo))
@@ -434,20 +464,29 @@ export function conColumnasPropias<R extends Registro, I, B, C>(
 ): Modulo<R, I, B, ConPropias<C>> {
   const columnas = propias.filter((c) => !c.archivada)
   const cambio = new Map(originales.map((o) => [o.clave, o]))
-  const adaptar = (c: Columna<R, B, C>): Columna<R, B, ConPropias<C>> => ({
-    ...c,
-    titulo: cambio.get(c.titulo)?.titulo ?? c.titulo,
-    ver: (r, cat, ctx) => c.ver(r, cat.base, ctx),
-    editar: (b, cambiar, cat) => c.editar(b, cambiar, cat.base),
-  })
+  const adaptar = (c: Columna<R, B, C>): Columna<R, B, ConPropias<C>> => {
+    const titulo = cambio.get(c.titulo)?.titulo ?? c.titulo
+    const col: Columna<R, B, ConPropias<C>> = {
+      ...c,
+      titulo,
+      ver: (r, cat, ctx) => c.ver(r, cat.base, ctx),
+      editar: (b, cambiar, cat) => c.editar(b, cambiar, cat.base),
+    }
+    // "Permitir comentario": por su encabezado original (el que no cambia)
+    return cambio.get(c.titulo)?.comentario ? conComentario(col, c.titulo, titulo) : col
+  }
+  // Título de grupo cambiado en "Editar estructura" (o el original)
+  const tituloGrupo = (t: string) => (t ? (cambio.get(PREFIJO_GRUPO + t)?.titulo ?? t) : t)
   const grupos: Grupo<R, B, ConPropias<C>>[] = m.grupos
-    .map((g) => ({ ...g, columnas: g.columnas.filter((c) => !cambio.get(c.titulo)?.oculta).map(adaptar) }))
+    .map((g) => ({ ...g, titulo: tituloGrupo(g.titulo), columnas: g.columnas.filter((c) => !cambio.get(c.titulo)?.oculta).map(adaptar) }))
     .filter((g) => g.columnas.length > 0)
   if (columnas.length) {
     grupos.push({
       // Con encabezados agrupados, el grupo nuevo también lleva el suyo
-      titulo: m.grupos.some((g) => g.titulo) ? 'Información adicional' : '',
-      columnas: columnas.map((c) => columnaDe<R, B, ConPropias<C>>(c, propias, (cat) => cat.propias)),
+      titulo: m.grupos.some((g) => g.titulo) ? tituloGrupo(GRUPO_PROPIAS) : '',
+      columnas: columnas.map((c) =>
+        conSuComentario(columnaDe<R, B, ConPropias<C>>(c, propias, (cat) => cat.propias), c),
+      ),
     })
   }
 
@@ -486,16 +525,19 @@ export function conColumnasPropias<R extends Registro, I, B, C>(
     },
     crear: async (datos) => conDatos(await m.crear(datos), datos),
     actualizar: async (id, datos) => conDatos(await m.actualizar(id, datos), datos),
-    vacio: () => ({ ...m.vacio(), ...Object.fromEntries(campos.map((k) => [k, ''])) }),
+    // Los comentarios (botón "i") van todos juntos en "comentarios" (los lee y guarda el módulo de la matriz)
+    vacio: () => ({ ...m.vacio(), ...Object.fromEntries(campos.map((k) => [k, ''])), [CAMPO_COMENTARIOS]: '' }),
     aBorrador: (r) => ({
       ...m.aBorrador(r),
       ...Object.fromEntries(
         datos.map((c) => [campo(c), aTexto(c, (r as unknown as Record<string, unknown>)[campo(c)])]),
       ),
+      [CAMPO_COMENTARIOS]: comentariosABorrador((r as unknown as Record<string, unknown>)[CAMPO_COMENTARIOS]),
     }),
     aDatos: (b) => ({
       ...m.aDatos(b),
       ...Object.fromEntries(datos.map((c) => [campo(c), aValor(c, (b as unknown as Borrador)[campo(c)] ?? '')])),
+      [CAMPO_COMENTARIOS]: comentariosADatos((b as unknown as Borrador)[CAMPO_COMENTARIOS]),
     }),
     faltantes: (b) => [
       ...m.faltantes(b),

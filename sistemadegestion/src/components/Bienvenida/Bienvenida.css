@@ -275,6 +275,11 @@
   right: 58px;
 }
 
+/* "Mover a…" de los botones creados, junto a la papelera */
+.bienvenida-item .bienvenida-mover {
+  right: 92px;
+}
+
 .bienvenida-eliminar:hover {
   border-color: var(--estado-mal);
   background: var(--estado-mal);
