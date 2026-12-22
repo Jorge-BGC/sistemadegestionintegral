@@ -90,7 +90,11 @@ function calcular(
       const v = valores[calculo.ref]
       if (v === null || v === undefined || v === '') return null
       const n = numero(v)
-      const esNumero = typeof v === 'number' || (typeof v === 'object' && v !== null)
+      // Un número escrito en el formulario (vista previa) también compara como número con «mayor» o «menor que»
+      const esNumero =
+        typeof v === 'number' ||
+        (typeof v === 'object' && v !== null) ||
+        (!['=', '<>'].includes(calculo.comparador) && n !== null)
       let cumple: boolean
       if (esNumero && n !== null) {
         const k = Number(calculo.valor)

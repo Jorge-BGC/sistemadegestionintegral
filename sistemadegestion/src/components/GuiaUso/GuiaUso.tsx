@@ -197,7 +197,8 @@ const TEMAS: Tema[] = [
           En una tabla creada, <b>Editar estructura</b> cambia sus columnas (también su tipo: una vista previa muestra
           cómo quedará cada dato antes de guardar), y <b>Importar desde Excel</b> carga muchos registros a la vez: revisa
           la columna <b>Revisión</b> antes de agregarlos. En las matrices, <b>Editar estructura</b> también cambia los
-          títulos de grupo. En un proceso o un área creada, <b>Datos del proceso</b> / <b>Datos del área</b> (arriba de su
+          títulos de grupo, y sus columnas calculadas pueden usar las columnas originales (por ejemplo, Severidad ×
+          Probabilidad o los días desde la Fecha de incorporación). En un proceso o un área creada, <b>Datos del proceso</b> / <b>Datos del área</b> (arriba de su
           matriz) cambia sus actividades y procesos.
         </p>
       </>

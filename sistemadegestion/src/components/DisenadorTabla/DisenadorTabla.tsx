@@ -10,7 +10,13 @@ import Icono from '../Icono/Icono'
 import VistaPreviaTipo from '../VistaPreviaTipo/VistaPreviaTipo'
 import { columnaNueva, columnasDe, conOpciones, disenoDe, opcionNueva, problemaOpciones } from '../../utils/disenoTabla'
 import { TIPOS_CONVERTIBLES, convertible, vistaPrevia } from '../../utils/convertirTipo'
-import { MATRICES_EDITABLES, PREFIJO_GRUPO, TIPOS_COLUMNA, destinosRelacion } from '../../config/tablasPersonalizadas'
+import {
+  MATRICES_EDITABLES,
+  ORIGINALES_CALCULO,
+  PREFIJO_GRUPO,
+  TIPOS_COLUMNA,
+  destinosRelacion,
+} from '../../config/tablasPersonalizadas'
 import { crearTabla, esperarTabla, modificarColumnasMatriz, modificarTabla, valoresColumna } from '../../services/tablas'
 import type {
   ColumnaBorrador,
@@ -117,6 +123,24 @@ function DisenadorTabla(props: Props) {
         })
       : [],
   )
+  // Matriz: sus columnas originales que puede usar una calculada (van antes que todas las propias), con su
+  // encabezado como se ve
+  const originalesCalculo: ColumnaBorrador[] =
+    'matriz' in props
+      ? ORIGINALES_CALCULO[props.matriz].map((o) => ({
+          clave: `o:${o.campo}`,
+          id: null,
+          tipoGuardado: null,
+          nombre: originales.find((x) => x.clave === o.titulo)?.titulo.trim() || o.titulo,
+          tipo: o.salida,
+          obligatoria: false,
+          opciones: [],
+          archivada: false,
+          relacion: '',
+          calculo: null,
+          comentario: false,
+        }))
+      : []
   // Matriz: títulos de grupo (texto nuevo; '' = el original)
   const [grupos, setGrupos] = useState<{ clave: string; titulo: string }[]>(() =>
     'matriz' in props
@@ -657,7 +681,7 @@ function DisenadorTabla(props: Props) {
                     <EditorCalculo
                       nombre={nombre}
                       calculo={c.calculo}
-                      anteriores={diseno.columnas.slice(0, i)}
+                      anteriores={[...originalesCalculo, ...diseno.columnas.slice(0, i)]}
                       conteos={fuentesConteo}
                       onCambio={(calculo) => cambiarColumna(i, { calculo })}
                     />

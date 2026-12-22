@@ -331,7 +331,12 @@ function columnaDe<R, B, C>(
       editar: (b: B, _cambiar: (campo: keyof B, valor: string) => void, cat: C) => (
         <span className="valor-calculado" title="Se calcula solo">
           {verCalculado(
-            calcularFila(todasLasColumnas, valoresDe(todasLasColumnas, b as unknown as Borrador), deCat(cat).conteos)[
+            calcularFila(
+              todasLasColumnas,
+              // En una matriz, también sus columnas originales (como están en el formulario)
+              { ...(b as unknown as Borrador), ...valoresDe(todasLasColumnas, b as unknown as Borrador) },
+              deCat(cat).conteos,
+            )[
               campo(c)
             ],
           )}
@@ -433,6 +438,55 @@ export const MATRICES_EDITABLES: Record<MatrizEditable, { nombre: string; oculta
     nombre: 'Matriz de Aspectos e Impactos Ambientales',
     ocultables: ['¿El aspecto es real o potencial?', 'Controles operacionales (actuales) y otras medidas aplicadas'],
   },
+}
+
+// Columnas originales que puede usar una calculada de cada matriz (las mismas que acepta la base en
+// calculo_originales, migración 20261222070000): campo, encabezado original y qué dan. En el diseñador su clave es
+// "o:<campo>"; se guardan con el campo, que ya viene en cada registro. Sin listas: la matriz de cruce sigue solo con
+// columnas propias de lista.
+type Original = { campo: string; titulo: string; salida: 'numero' | 'fecha' | 'texto' }
+export const ORIGINALES_CALCULO: Record<MatrizEditable, Original[]> = {
+  riesgos: [
+    { campo: 'fecha_incorporacion', titulo: 'Fecha de incorporación', salida: 'fecha' },
+    { campo: 'tipo_riesgo', titulo: 'Tipo de riesgo', salida: 'texto' },
+    { campo: 'fuente_actividad', titulo: 'Fuente / Actividad', salida: 'texto' },
+    { campo: 'evento_riesgo', titulo: 'Evento / Riesgo', salida: 'texto' },
+    { campo: 'causa', titulo: 'Causa', salida: 'texto' },
+    { campo: 'consecuencia_impacto', titulo: 'Consecuencia / Impacto', salida: 'texto' },
+    { campo: 'severidad', titulo: 'Severidad', salida: 'numero' },
+    { campo: 'probabilidad', titulo: 'Probabilidad', salida: 'numero' },
+    { campo: 'folio', titulo: 'Folio (acciones)', salida: 'texto' },
+    { campo: 'efectividad', titulo: 'Efectividad en el Periodo', salida: 'texto' },
+    { campo: 'fecha_ocurrencia', titulo: 'Fecha de ocurrencia', salida: 'fecha' },
+    { campo: 'acciones_cerradas', titulo: 'Acciones cerradas', salida: 'fecha' },
+  ],
+  oportunidades: [
+    { campo: 'enfoque', titulo: 'Enfoque', salida: 'texto' },
+    { campo: 'fecha_incorporacion', titulo: 'Fecha de Incorporación', salida: 'fecha' },
+    { campo: 'antecedentes', titulo: 'Antecedentes', salida: 'texto' },
+    { campo: 'origen', titulo: 'Origen', salida: 'texto' },
+    { campo: 'oportunidad', titulo: '¿Cuál es la Oportunidad?', salida: 'texto' },
+    { campo: 'impacto', titulo: 'Impacto', salida: 'numero' },
+    { campo: 'tiempo', titulo: 'Tiempo de Implementación', salida: 'numero' },
+    { campo: 'folio', titulo: 'Folio asignado (en caso que se tome la oportunidad)', salida: 'texto' },
+    { campo: 'vigencia', titulo: 'Vigencia de OP', salida: 'fecha' },
+  ],
+  aspectos_ambientales: [
+    { campo: 'proceso', titulo: 'Proceso', salida: 'texto' },
+    { campo: 'actividad_principal', titulo: 'Actividad', salida: 'texto' },
+    { campo: 'actividad_sub', titulo: 'Subactividad', salida: 'texto' },
+    { campo: 'estado_proceso', titulo: 'Estado del proceso (normal, anormal, emergencia)', salida: 'texto' },
+    { campo: 'aspecto', titulo: 'Aspecto ambiental (causa)', salida: 'texto' },
+    { campo: 'real_potencial', titulo: '¿El aspecto es real o potencial?', salida: 'texto' },
+    { campo: 'impacto', titulo: 'Impacto ambiental (consecuencia)', salida: 'texto' },
+    { campo: 'tipo_impacto', titulo: 'Tipo de impacto (benéfico/adverso)', salida: 'texto' },
+    { campo: 'frecuencia', titulo: 'Frecuencia', salida: 'numero' },
+    { campo: 'severidad', titulo: 'Severidad', salida: 'numero' },
+    { campo: 'folio', titulo: 'Folio', salida: 'texto' },
+    { campo: 'efectividad', titulo: 'Efectividad', salida: 'texto' },
+    { campo: 'tipo_relacion', titulo: 'Tipo de relación con el riesgo', salida: 'texto' },
+    { campo: 'fecha_relacion', titulo: 'Fecha de relación', salida: 'fecha' },
+  ],
 }
 
 // Títulos de grupo de las matrices ("Identificación de riesgos"…): se renombran en "Editar estructura" y se guardan

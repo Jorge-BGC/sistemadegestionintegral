@@ -50,8 +50,11 @@ export const columnasDe = (columnas: ColumnaPersonalizada[]): ColumnaBorrador[] 
     archivada: c.archivada,
     relacion: c.relacion ?? '',
     comentario: c.comentario,
-    // Las referencias guardadas ("c12") pasan a la clave de la columna en el diseñador ("g12")
-    calculo: c.calculo ? calculoConClaves(c.calculo, (campo) => `g${campo.slice(1)}`) : null,
+    // Las referencias guardadas ("c12") pasan a la clave de la columna en el diseñador ("g12"); las columnas
+    // originales de una matriz ("severidad") a "o:severidad" (migración 20261222070000)
+    calculo: c.calculo
+      ? calculoConClaves(c.calculo, (campo) => (/^c\d+$/.test(campo) ? `g${campo.slice(1)}` : `o:${campo}`))
+      : null,
   }))
 
 // Tabla guardada → diseño editable
